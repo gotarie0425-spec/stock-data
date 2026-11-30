@@ -5,9 +5,14 @@ import yfinance as yf
 
 codes = [c.strip() for c in open('codes.txt', encoding='utf-8') if c.strip()]
 tickers = [c + '.T' for c in codes] + ['USDJPY=X', '^N225']
-df = yf.download(tickers, period='10d', interval='1d', auto_adjust=False,
-                 group_by='ticker', progress=False, threads=True)
+import traceback
 out = {'fetchedAt': dt.datetime.utcnow().isoformat() + 'Z', 'source': 'yfinance', 'stocks': {}, 'errors': []}
+try:
+    df = yf.download(tickers, period='10d', interval='1d', auto_adjust=False,
+                     group_by='ticker', progress=False, threads=True)
+except Exception:
+    df = None
+    out['errors'].append('download: ' + traceback.format_exc()[-600:])
 for t in tickers:
     try:
         s = df[t].dropna(subset=['Close'])
