@@ -35,6 +35,7 @@ li a:active,li a:hover{color:var(--ac)}
 .src{background:var(--chip);border-radius:999px;padding:0 8px}
 .new{color:var(--new);font-weight:700}
 .more{display:block;width:100%;border:0;background:transparent;color:var(--ac);font-size:13px;padding:8px 0 10px;cursor:pointer}
+.all{display:block;width:100%;border:1px solid var(--bd);background:var(--card);color:var(--ac);font-size:14px;font-weight:600;border-radius:12px;padding:12px;margin-top:4px;cursor:pointer}
 .empty{color:var(--tx2);padding:6px 0 12px;font-size:13px}
 .msg{text-align:center;color:var(--tx2);padding:40px 0}
 footer{max-width:860px;margin:0 auto;padding:0 16px 40px;color:var(--tx2);font-size:12px;line-height:1.7}
@@ -47,7 +48,7 @@ footer{max-width:860px;margin:0 auto;padding:0 16px 40px;color:var(--tx2);font-s
 <footer><div class="wrap">ニュースの見出しは Google ニュースから1時間ごとに自動で集めています（平日の朝〜夕方）。内容は各報道機関のもので、記事ページに移動して読めます。投資の助言ではありません。</div></footer>
 <script>
 (function(){
-var DATA=null,open={};
+var DATA=null,open={},showAll=false;
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function ago(iso){if(!iso)return'';var t=new Date(iso.replace('Z',':00Z')).getTime();if(!t)return'';var m=Math.floor((Date.now()-t)/60000);
   if(m<1)return'たった今';if(m<60)return m+'分前';var h=Math.floor(m/60);if(h<24)return h+'時間前';var d=Math.floor(h/24);return d<8?d+'日前':'';}
@@ -65,12 +66,12 @@ function render(){if(!DATA)return;var q=document.getElementById('q').value.trim(
   if(q)keys=keys.filter(function(c){return c.toLowerCase().indexOf(q)>=0||String(DATA.c[c].n).toLowerCase().indexOf(q)>=0;});
   else keys.sort(function(a,b){var x=(DATA.c[a].x[0]||{}).d||'',y=(DATA.c[b].x[0]||{}).d||'';return y<x?-1:y>x?1:0;});
   var h='';
-  if(!q&&want&&DATA.c[want]){h+=card(want,true);keys=keys.filter(function(c){return c!==want;});}
-  keys.forEach(function(c){h+=card(c,false);});
+  if(!q&&want&&DATA.c[want]&&!showAll){open[want]=true;h+=card(want,true)+'<button class="all" id="all">すべての企業のニュースを見る</button>';keys=[want];}
+  else keys.forEach(function(c){h+=card(c,false);});
   document.getElementById('cnt').textContent=keys.length+'社';
   document.getElementById('list').innerHTML=h||'<div class="msg">見つかりませんでした</div>';}
-document.getElementById('q').addEventListener('input',render);
-document.getElementById('list').addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.more');if(!b)return;var c=b.getAttribute('data-c');open[c]=!open[c];render();});
+document.getElementById('q').addEventListener('input',function(){showAll=true;render();});
+document.getElementById('list').addEventListener('click',function(e){if(e.target.id==='all'){showAll=true;render();window.scrollTo(0,0);return;}var b=e.target.closest&&e.target.closest('.more');if(!b)return;var c=b.getAttribute('data-c');open[c]=!open[c];render();});
 fetch('news.json?t='+Date.now()).then(function(r){return r.json();}).then(function(j){DATA=j;
   var t=new Date(j.at.replace('Z',':00Z'));var p=function(n){return String(n).padStart(2,'0');};
   document.getElementById('up').textContent='最終更新 '+(t.getMonth()+1)+'/'+t.getDate()+' '+p(t.getHours())+':'+p(t.getMinutes())+'（'+Object.keys(j.c).length+'社・過去1週間）';
