@@ -43,7 +43,7 @@ for c in codes:
             t=it.findtext('title') or ''
             s=it.find('source'); src=(s.text if s is not None else '') or ''
             if src and t.endswith(' - '+src): t=t[:-len(' - '+src)]
-            if any(b in t for b in BAD[:2]) or any(b in src for b in BAD[:2]) or t in seen: continue
+            if any(b in t for b in BAD[:2]) or any(b in src for b in BAD[:2]) or '株価・株式情報' in t or '【TM】' in t or t in seen or n[:2] not in t: continue
             seen.add(t)
             try: d=email.utils.parsedate_to_datetime(it.findtext('pubDate')).astimezone(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
             except Exception: d=''
