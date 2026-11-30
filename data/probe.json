@@ -1,0 +1,40 @@
+{
+ "at": "2026-11-30T22:48:52.013036Z",
+ "jpx": "ERR py\", line 492, in _call_chain\n    result = func(*args)\n             ^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/urllib/request.py\", line 639, in http_error_default\n    raise HTTPError(req.full_url, code, msg, hdrs, fp)\nurllib.error.HTTPError: HTTP Error 404: Not Found\n",
+ "wm": {
+  "w7203": 105,
+  "m7203": 60,
+  "nk_max_m": 503,
+  "nk_first": "1985-01-01"
+ },
+ "ohlc": {
+  "cols": [
+   "('Adj Close', '7203.T')",
+   "('Close', '7203.T')",
+   "('High', '7203.T')",
+   "('Low', '7203.T')",
+   "('Open', '7203.T')",
+   "('Volume', '7203.T')"
+  ],
+  "rows": 20
+ },
+ "yj_perf": {
+  "len": 173986,
+  "has_table": true,
+  "has_avg": false,
+  "hist_rows": 28
+ },
+ "yj_profile": {
+  "len": 160823,
+  "has_table": false,
+  "has_avg": true,
+  "hist_rows": 19
+ },
+ "yj_hist": {
+  "len": 242853,
+  "has_table": false,
+  "has_avg": false,
+  "hist_rows": 51
+ },
+ "nta": 1949
+}
