@@ -4,8 +4,11 @@ on:
   push:
     paths: ['fetch_prices.py', 'codes.txt', '.github/workflows/fetch.yml']
   schedule:
-    - cron: '45 6 * * 1-5'   # 15:45 JST（平日）
-    - cron: '0 21 * * 0-4'   # 6:00 JST（朝）
+    - cron: '0 21 * * 0-4'   # 6:00 JST（朝・前営業日の終値）
+    - cron: '30 0 * * 1-5'   # 9:30 JST
+    - cron: '40 2 * * 1-5'   # 11:40 JST
+    - cron: '30 4 * * 1-5'   # 13:30 JST
+    - cron: '45 6 * * 1-5'   # 15:45 JST（当日終値）
 permissions:
   contents: write
 jobs:
