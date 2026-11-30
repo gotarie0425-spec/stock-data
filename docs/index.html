@@ -36,6 +36,9 @@ li a:active,li a:hover{color:var(--ac)}
 .new{color:var(--new);font-weight:700}
 .more{display:block;width:100%;border:0;background:transparent;color:var(--ac);font-size:13px;padding:8px 0 10px;cursor:pointer}
 .all{display:block;width:100%;border:1px solid var(--bd);background:var(--card);color:var(--ac);font-size:14px;font-weight:600;border-radius:12px;padding:12px;margin-top:4px;cursor:pointer}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:14px 12px 0}
+.chips button{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:999px;padding:5px 14px;font-size:13px;cursor:pointer}
+.chips button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .empty{color:var(--tx2);padding:6px 0 12px;font-size:13px}
 .msg{text-align:center;color:var(--tx2);padding:40px 0}
 footer{max-width:860px;margin:0 auto;padding:0 16px 40px;color:var(--tx2);font-size:12px;line-height:1.7}
@@ -44,17 +47,19 @@ footer{max-width:860px;margin:0 auto;padding:0 16px 40px;color:var(--tx2);font-s
 <body>
 <header><div class="wrap"><h1>📰 企業ニュース</h1><p id="up">読み込み中…</p></div></header>
 <div class="bar"><div class="wrap"><span>🔍</span><input id="q" type="search" placeholder="会社名または証券コード" autocomplete="off"><span class="n" id="cnt"></span></div></div>
+<div class="wrap chips" id="chips"></div>
 <main><div class="wrap" id="list"><div class="msg">読み込み中…</div></div></main>
-<footer><div class="wrap">ニュースの見出しは Google ニュースから1時間ごとに自動で集めています（平日の朝〜夕方）。内容は各報道機関のもので、記事ページに移動して読めます。投資の助言ではありません。</div></footer>
+<footer><div class="wrap">ニュースの見出しは Google ニュースから1時間ごとに自動で集め、30日分をためています（平日の朝〜夕方）。内容は各報道機関のもので、記事ページに移動して読めます。投資の助言ではありません。</div></footer>
 <script>
 (function(){
-var DATA=null,open={},showAll=false;
+var DATA=null,open={},showAll=false,RANGE=0;var RNG=[[0,'すべて(30日)'],[3,'3時間以内'],[24,'1日以内'],[72,'3日以内'],[168,'1週間以内']];
+function inR(n){if(!RANGE)return true;var t=new Date(n.d.replace('Z',':00Z')).getTime();return t&&Date.now()-t<=RANGE*3600*1000;}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function ago(iso){if(!iso)return'';var t=new Date(iso.replace('Z',':00Z')).getTime();if(!t)return'';var m=Math.floor((Date.now()-t)/60000);
   if(m<1)return'たった今';if(m<60)return m+'分前';var h=Math.floor(m/60);if(h<24)return h+'時間前';var d=Math.floor(h/24);return d<8?d+'日前':'';}
 function isNew(iso){var t=new Date(iso.replace('Z',':00Z')).getTime();return t&&Date.now()-t<6*3600*1000;}
 function dstr(iso){var t=new Date(iso.replace('Z',':00Z'));if(isNaN(t))return'';return(t.getMonth()+1)+'/'+t.getDate();}
-function card(c,pin){var o=DATA.c[c];if(!o)return'';var all=o.x||[],show=open[c]?all:all.slice(0,3);
+function card(c,pin){var o=DATA.c[c];if(!o)return'';var all=(o.x||[]).filter(inR),show=open[c]?all:all.slice(0,3);
   var h='<div class="card'+(pin?' pin':'')+'"><div class="hd"><b>'+esc(o.n)+'</b><span class="code">'+esc(c)+'</span><span class="cnt">'+all.length+'件</span></div>';
   if(!all.length)h+='<div class="empty">この1週間のニュースは見つかりませんでした。</div>';
   else{h+='<ul>';show.forEach(function(n){var a=ago(n.d);h+='<li><a href="'+esc(n.l)+'" target="_blank" rel="noopener noreferrer"><div class="t">'+esc(n.t)+'</div><div class="m">'+(n.s?'<span class="src">'+esc(n.s)+'</span>':'')+'<span>'+esc(dstr(n.d))+(a?'・'+esc(a):'')+'</span>'+(isNew(n.d)?'<span class="new">NEW</span>':'')+'</div></a></li>';});
@@ -63,18 +68,21 @@ function card(c,pin){var o=DATA.c[c];if(!o)return'';var all=o.x||[],show=open[c]
 function render(){if(!DATA)return;var q=document.getElementById('q').value.trim().toLowerCase();
   var want=(location.search.match(/[?&]c=([0-9A-Za-z]+)/)||[])[1]||(location.hash||'').replace('#','');
   var keys=Object.keys(DATA.c);
+  if(RANGE)keys=keys.filter(function(c){return (DATA.c[c].x||[]).some(inR);});
   if(q)keys=keys.filter(function(c){return c.toLowerCase().indexOf(q)>=0||String(DATA.c[c].n).toLowerCase().indexOf(q)>=0;});
   else keys.sort(function(a,b){var x=(DATA.c[a].x[0]||{}).d||'',y=(DATA.c[b].x[0]||{}).d||'';return y<x?-1:y>x?1:0;});
   var h='';
   if(!q&&want&&DATA.c[want]&&!showAll){open[want]=true;h+=card(want,true)+'<button class="all" id="all">すべての企業のニュースを見る</button>';keys=[want];}
   else keys.forEach(function(c){h+=card(c,false);});
+  document.getElementById('chips').innerHTML=RNG.map(function(r){return '<button data-r="'+r[0]+'" class="'+(RANGE===r[0]?'on':'')+'">'+r[1]+'</button>';}).join('');
   document.getElementById('cnt').textContent=keys.length+'社';
   document.getElementById('list').innerHTML=h||'<div class="msg">見つかりませんでした</div>';}
 document.getElementById('q').addEventListener('input',function(){showAll=true;render();});
-document.getElementById('list').addEventListener('click',function(e){if(e.target.id==='all'){showAll=true;render();window.scrollTo(0,0);return;}var b=e.target.closest&&e.target.closest('.more');if(!b)return;var c=b.getAttribute('data-c');open[c]=!open[c];render();});
+document.addEventListener('click',function(e){var rb=e.target.closest&&e.target.closest('[data-r]');if(rb){RANGE=Number(rb.getAttribute('data-r'));showAll=true;render();return;}
+  if(e.target.id==='all'){showAll=true;render();window.scrollTo(0,0);return;}var b=e.target.closest&&e.target.closest('.more');if(!b)return;var c=b.getAttribute('data-c');open[c]=!open[c];render();});
 fetch('news.json?t='+Date.now()).then(function(r){return r.json();}).then(function(j){DATA=j;
   var t=new Date(j.at.replace('Z',':00Z'));var p=function(n){return String(n).padStart(2,'0');};
-  document.getElementById('up').textContent='最終更新 '+(t.getMonth()+1)+'/'+t.getDate()+' '+p(t.getHours())+':'+p(t.getMinutes())+'（'+Object.keys(j.c).length+'社・過去1週間）';
+  document.getElementById('up').textContent='最終更新 '+(t.getMonth()+1)+'/'+t.getDate()+' '+p(t.getHours())+':'+p(t.getMinutes())+'（'+Object.keys(j.c).length+'社・過去30日）';
   render();}).catch(function(){document.getElementById('list').innerHTML='<div class="msg">ニュースを読み込めませんでした。</div>';document.getElementById('up').textContent='';});
 })();
 </script>

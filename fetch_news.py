@@ -50,8 +50,15 @@ for c in codes:
             items.append({'t':t,'s':src,'d':d,'l':it.findtext('link') or ''})
         items.sort(key=lambda x:x['d'],reverse=True); ok=True
     except Exception: errors.append('news '+c+' '+traceback.format_exc()[-120:])
-    if ok or c not in old: res[c]={'n':n,'x':items[:8]}
-    else: res[c]=old[c]
+    prev=old.get(c,{}).get('x',[])
+    if ok:
+        keyset={(i['t'],i['s']) for i in items}
+        merged=items+[i for i in prev if (i['t'],i['s']) not in keyset]
+    else: merged=prev
+    cut=(dt.datetime.utcnow()-dt.timedelta(days=30)).strftime('%Y-%m-%dT%H:%MZ')
+    merged=[i for i in merged if i.get('d','')>=cut]
+    merged.sort(key=lambda x:x['d'],reverse=True)
+    res[c]={'n':n,'x':merged[:60]}
     time.sleep(2)
 json.dump(names,open('data/names.json','w',encoding='utf-8'),ensure_ascii=False)
 out={'at':dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'),'errors':errors[:20],'c':res}
