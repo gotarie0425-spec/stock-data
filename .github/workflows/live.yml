@@ -1,0 +1,31 @@
+name: live
+on:
+  workflow_dispatch:
+  push:
+    paths: ['fetch_live.py', '.github/workflows/live.yml']
+  schedule:
+    - cron: '*/5 * * * *'
+permissions:
+  contents: write
+concurrency:
+  group: live
+  cancel-in-progress: true
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install yfinance
+      - run: python fetch_live.py
+      - name: publish to live branch (history not kept)
+        run: |
+          mkdir /tmp/pub && cp live.json /tmp/pub/
+          cd /tmp/pub
+          git init -q -b live
+          git config user.name stock-bot
+          git config user.email stock-bot@users.noreply.github.com
+          git add live.json
+          git commit -q -m "live $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" live
