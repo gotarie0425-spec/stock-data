@@ -26,6 +26,7 @@ for t in tickers:
         }
     except Exception as e:
         out['errors'].append(t + ': ' + str(e))
+import os; os.makedirs('data', exist_ok=True)
 json.dump(out, open('data/prices.json', 'w', encoding='utf-8'), ensure_ascii=False)
 print('ok', len(out['stocks']), 'errors', len(out['errors']))
 for e in out['errors'][:10]:
