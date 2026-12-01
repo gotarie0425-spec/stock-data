@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>為替 ライブ｜株価チェック</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--tx:#161b2e;--tx2:#667089;--bd:#e3e7f1;--ac:#3b5bdb;--ac2:#7048e8;--up:#e03131;--dn:#1971c2;--chip:#eef1fb}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1220;--card:#171d31;--tx:#e8ecf8;--tx2:#9099b5;--bd:#27304a;--ac:#8aa2ff;--ac2:#b197fc;--up:#ff6b6b;--dn:#74c0fc;--chip:#202845}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif}
+header{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;padding:20px 16px 56px}
+.wrap{max-width:860px;margin:0 auto}
+h1{margin:0;font-size:21px}
+#up{margin:6px 0 0;font-size:13px;opacity:.9}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:0 12px;margin-top:-34px;scrollbar-width:none}
+.tabs button{flex:0 0 auto;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:12px;padding:8px 14px;font-size:14px;cursor:pointer;box-shadow:0 4px 14px rgba(20,30,70,.12);text-align:left}
+.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.tabs small{display:block;font-size:11px;opacity:.85}
+main{padding:14px 12px 50px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:12px}
+.pr{font-size:34px;font-weight:700;letter-spacing:.01em}
+.ch{font-size:15px;font-weight:600;margin-left:8px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.sub{color:var(--tx2);font-size:12px;margin-top:2px}
+.rng{display:flex;gap:6px;margin:12px 0 6px}
+.rng button{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:999px;padding:3px 14px;font-size:13px;cursor:pointer}
+.rng button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+svg{width:100%;height:auto;display:block;touch-action:pan-y}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.kv div{background:var(--chip);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--tx2)}
+.kv b{display:block;font-size:15px;color:var(--tx)}
+#tip{position:absolute;pointer-events:none;background:var(--tx);color:var(--bg);font-size:12px;border-radius:8px;padding:4px 8px;display:none;white-space:nowrap}
+footer{max-width:860px;margin:0 auto;padding:0 16px 36px;color:var(--tx2);font-size:12px;line-height:1.7}
+.msg{text-align:center;color:var(--tx2);padding:40px 0}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>💱 為替 ライブ</h1><p id="up">読み込み中…</p></div></header>
+<div class="wrap"><div class="tabs" id="tabs"></div></div>
+<main><div class="wrap"><div class="card" id="box"><div class="msg">読み込み中…</div></div></div></main>
+<div id="tip"></div>
+<footer><div class="wrap">5分足のデータを約5分ごとに自動で集めています（GitHubの都合で数分〜数十分遅れることがあります）。このページを開いている間は1分ごとに読み直します。投資の助言ではありません。</div></footer>
+<script>
+(function(){
+var URL='https://raw.githubusercontent.com/gotarie0425-spec/stock-data/live/live.json';
+var GRP='fx',D=null,cur='USDJPY',RANGE=288;
+var RG=[[72,'6時間'],[288,'1日'],[864,'3日']];
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function dec(k){var s=D&&D.s&&D.s[k];var v=s&&s.c.length?s.c[s.c.length-1]:1;return v>=1000?0:v>=100?2:v>=10?3:v>=1?4:5;}
+function fmt(v,k){return Number(v).toLocaleString('ja-JP',{minimumFractionDigits:dec(k),maximumFractionDigits:dec(k)});}
+function ts(m){return new Date(m*60000);}
+function p2(n){return String(n).padStart(2,'0');}
+function lab(m,long){var t=ts(m);return long?(t.getMonth()+1)+'/'+t.getDate()+' '+p2(t.getHours())+':'+p2(t.getMinutes()):p2(t.getHours())+':'+p2(t.getMinutes());}
+function render(){
+  if(!D)return;var keys=Object.keys(D.s).filter(function(k){return D.s[k].g===GRP;});
+  document.getElementById('tabs').innerHTML=keys.map(function(k){var s=D.s[k],c=s.c[s.c.length-1];return '<button data-k="'+k+'" class="'+(k===cur?'on':'')+'">'+esc(s.n)+'<small>'+fmt(c,k)+'</small></button>';}).join('');
+  if(keys.indexOf(cur)<0)cur=keys[0];var s=D.s[cur];if(!s){document.getElementById('box').innerHTML='<div class="msg">データがありません</div>';return;}
+  var n=s.c.length,from=Math.max(0,n-RANGE),c=s.c.slice(from),t=s.t.slice(from).map(function(x){return x+s.t0;});
+  var last=c[c.length-1],first=c[0],df=last-first,pc=df/first*100;
+  var hi=Math.max.apply(null,s.h.slice(from)),lo=Math.min.apply(null,s.l.slice(from));
+  var W=640,H=260,L=8,R=62,T=12,B=26,mn=lo,mx=hi,pad=(mx-mn)*.08||1;mn-=pad;mx+=pad;
+  var X=function(i){return L+(W-L-R)*i/Math.max(1,c.length-1);},Y=function(v){return T+(H-T-B)*(1-(v-mn)/(mx-mn));};
+  var col=df>=0?'var(--up)':'var(--dn)',pts=c.map(function(v,i){return X(i).toFixed(1)+','+Y(v).toFixed(1);}).join(' ');
+  var g='';for(var i=0;i<=4;i++){var v=mn+(mx-mn)*i/4;g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" stroke="var(--bd)"/><text x="'+(W-R+4)+'" y="'+(Y(v)+4).toFixed(1)+'" font-size="10" fill="var(--tx2)">'+esc(fmt(v,cur))+'</text>';}
+  [0,.5,1].forEach(function(f,k){var i=Math.round((c.length-1)*f);g+='<text x="'+(k===0?L:k===2?W-R:X(i)).toFixed(1)+'" y="'+(H-8)+'" font-size="10" text-anchor="'+(k===0?'start':k===2?'end':'middle')+'" fill="var(--tx2)">'+esc(lab(t[i],RANGE>288))+'</text>';});
+  var area=X(0).toFixed(1)+','+(H-B)+' '+pts+' '+X(c.length-1).toFixed(1)+','+(H-B);
+  var h='<div><span class="pr">'+esc(fmt(last,cur))+'</span><span class="ch '+(df>=0?'up':'dn')+'">'+(df>=0?'+':'')+esc(fmt(df,cur))+'（'+(pc>=0?'+':'')+pc.toFixed(2)+'%）</span></div><div class="sub">'+esc(s.n)+'・'+esc(lab(t[t.length-1],true))+' 時点の5分足 ／ 変化は表示期間の最初との比較</div>';
+  h+='<div class="rng">'+RG.map(function(r){return '<button data-r="'+r[0]+'" class="'+(RANGE===r[0]?'on':'')+'">'+r[1]+'</button>';}).join('')+'</div>';
+  h+='<svg id="sv" viewBox="0 0 '+W+' '+H+'">'+g+'<polygon points="'+area+'" fill="'+col+'" opacity=".08"/><polyline points="'+pts+'" fill="none" stroke="'+col+'" stroke-width="1.8" stroke-linejoin="round"/><line id="cl" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--tx2)" stroke-dasharray="3 3" style="display:none"/></svg>';
+  h+='<div class="kv"><div>高値<b>'+esc(fmt(hi,cur))+'</b></div><div>安値<b>'+esc(fmt(lo,cur))+'</b></div><div>値幅<b>'+esc(fmt(hi-lo,cur))+'</b></div></div>';
+  document.getElementById('box').innerHTML=h;
+  var sv=document.getElementById('sv'),tip=document.getElementById('tip'),cl=document.getElementById('cl');
+  function mv(e){var r=sv.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX),x=(cx-r.left)/r.width*W,i=Math.round((x-L)/(W-L-R)*(c.length-1));if(i<0||i>=c.length)return;
+    cl.setAttribute('x1',X(i));cl.setAttribute('x2',X(i));cl.style.display='';tip.style.display='block';tip.textContent=lab(t[i],true)+'　'+fmt(c[i],cur);tip.style.left=Math.min(window.innerWidth-150,Math.max(4,cx-50))+'px';tip.style.top=(window.scrollY+r.top+4)+'px';}
+  sv.addEventListener('mousemove',mv);sv.addEventListener('touchmove',mv,{passive:true});sv.addEventListener('mouseleave',function(){tip.style.display='none';cl.style.display='none';});
+  var u=new Date(D.at.replace('Z',':00Z'));document.getElementById('up').textContent='取得 '+(u.getMonth()+1)+'/'+u.getDate()+' '+p2(u.getHours())+':'+p2(u.getMinutes())+'（このページは1分ごとに読み直します。データは約5分ごとの更新で、GitHubの都合で遅れることがあります）';
+}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.dataset.k){cur=b.dataset.k;history.replaceState(null,'','#'+cur);render();}else if(b.dataset.r){RANGE=Number(b.dataset.r);render();}});
+function load(){fetch(URL+'?t='+Date.now()).then(function(r){return r.json();}).then(function(j){D=j;render();}).catch(function(){if(!D)document.getElementById('box').innerHTML='<div class="msg">読み込めませんでした。</div>';});}
+var h=(location.hash||'').replace('#','');if(h)cur=h;
+load();setInterval(load,60000);
+})();
+</script>
+</body>
+</html>
