@@ -2,7 +2,7 @@ name: fetch-all
 on:
   workflow_dispatch:
   workflow_run:
-    workflows: ["fetch"]
+    workflows: ["fetch-prices"]
     types: [completed]
 permissions:
   contents: write
