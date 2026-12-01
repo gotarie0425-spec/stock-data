@@ -1,9 +1,16 @@
 # 全上場企業(JPX一覧の内国株式)の直近20営業日の終値・出来高を data/all.json に出す
 import json, io, sys, time, urllib.request
 import pandas as pd, yfinance as yf
-URL = 'https://www.jpx.co.jp/markets/statistics-equities/misc/tvdivq0000001vg2-att/data_j.xls'
-req = urllib.request.Request(URL, headers={'User-Agent': 'Mozilla/5.0'})
-raw = urllib.request.urlopen(req, timeout=60).read()
+import re
+PAGE = 'https://www.jpx.co.jp/markets/statistics-equities/misc/01.html'
+H = {'User-Agent': 'Mozilla/5.0'}
+html = urllib.request.urlopen(urllib.request.Request(PAGE, headers=H), timeout=60).read().decode('utf-8', 'ignore')
+m = re.search(r'href="([^"]*data_j\.xls[x]?)"', html)
+if not m:
+    print('link not found'); sys.exit(1)
+URL = urllib.request.urljoin(PAGE, m.group(1))
+print('url', URL, file=sys.stderr)
+raw = urllib.request.urlopen(urllib.request.Request(URL, headers=H), timeout=60).read()
 df = pd.read_excel(io.BytesIO(raw))
 col = [c for c in df.columns if '区分' in str(c) and '市場' in str(c)][0]
 df = df[df[col].astype(str).str.contains('内国株式')]
