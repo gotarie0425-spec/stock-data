@@ -90,3 +90,28 @@ try:
     print('ohlc', len(S), labs[0], labs[-1])
 except Exception:
     print('ohlc skipped', traceback.format_exc()[-300:])
+
+# 各銘柄の週足(52)・月足(36)の調整後終値 → stk.json
+try:
+    import pandas as _pd
+    _codes = [l.strip() for l in open('codes.txt') if l.strip()]
+    _s = {}
+    for _i in range(0, len(_codes), 100):
+        _ch = _codes[_i:_i + 100]
+        _d = yf.download([c + '.T' for c in _ch], period='4y', interval='1d', auto_adjust=False,
+                         progress=False, group_by='ticker', threads=True)
+        for c in _ch:
+            try:
+                a = _d[c + '.T']['Adj Close'].dropna()
+                if len(a) < 60: continue
+                w = a.resample('W-FRI').last().dropna().tail(52)
+                m = a.resample('ME').last().dropna().tail(36)
+                f = lambda v: round(float(v), 2) if float(v) < 500 else int(round(float(v)))
+                _s[c] = {'w': [f(v) for v in w], 'm': [f(v) for v in m]}
+            except Exception:
+                pass
+    if len(_s) > 150:
+        json.dump({'at': out['at'], 's': _s}, open('stk.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+        print('stk', len(_s))
+except Exception as e:
+    print('stk error', e)
