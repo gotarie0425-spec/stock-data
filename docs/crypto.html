@@ -40,12 +40,16 @@ footer{max-width:860px;margin:0 auto;padding:0 16px 36px;color:var(--tx2);font-s
 <div class="wrap"><div class="tabs" id="tabs"></div></div>
 <main><div class="wrap"><div class="card" id="box"><div class="msg">読み込み中…</div></div></div></main>
 <div id="tip"></div>
-<footer><div class="wrap">5分足のデータを約5分ごとに自動で集めています（GitHubの都合で数分〜数十分遅れることがあります）。このページを開いている間は1分ごとに読み直します。投資の助言ではありません。</div></footer>
+<footer><div class="wrap">直近は5分足を約5分ごとに、1か月〜10年は日足・週足・月足を1日1回、自動で集めています（GitHubの都合で数分〜数十分遅れることがあります）。このページを開いている間は1分ごとに読み直します。投資の助言ではありません。</div></footer>
 <script>
 (function(){
 var URL='https://raw.githubusercontent.com/gotarie0425-spec/stock-data/live/live.json';
-var GRP='cr',D=null,cur='BTC',RANGE=288;
-var RG=[[72,'6時間'],[288,'1日'],[864,'3日']];
+var GRP='cr',D=null,cur='BTC',RANGE='1d',H2=null;
+var HURL='https://raw.githubusercontent.com/gotarie0425-spec/stock-data/hist/hist.json';
+var RG=[['6h','6時間','i',72],['1d','1日','i',288],['3d','3日','i',864],['1m','1か月','d',31],['3m','3か月','d',93],['6m','半年','w',26],['1y','1年','w',52],['3y','3年','w',156],['5y','5年','w',260],['10y','10年','m',120]];
+function rg(){for(var i=0;i<RG.length;i++)if(RG[i][0]===RANGE)return RG[i];return RG[1];}
+function ld(d){var t=new Date(d*86400000);return t.getUTCFullYear()+'/'+(t.getUTCMonth()+1)+'/'+t.getUTCDate();}
+function ldm(d){var t=new Date(d*86400000);return t.getUTCFullYear()+'/'+(t.getUTCMonth()+1);}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function dec(k){var s=D&&D.s&&D.s[k];var v=s&&s.c.length?s.c[s.c.length-1]:1;return v>=1000?0:v>=100?2:v>=10?3:v>=1?4:5;}
 function fmt(v,k){return Number(v).toLocaleString('ja-JP',{minimumFractionDigits:dec(k),maximumFractionDigits:dec(k)});}
@@ -56,30 +60,36 @@ function render(){
   if(!D)return;var keys=Object.keys(D.s).filter(function(k){return D.s[k].g===GRP;});
   document.getElementById('tabs').innerHTML=keys.map(function(k){var s=D.s[k],c=s.c[s.c.length-1];return '<button data-k="'+k+'" class="'+(k===cur?'on':'')+'">'+esc(s.n)+'<small>'+fmt(c,k)+'</small></button>';}).join('');
   if(keys.indexOf(cur)<0)cur=keys[0];var s=D.s[cur];if(!s){document.getElementById('box').innerHTML='<div class="msg">データがありません</div>';return;}
-  var n=s.c.length,from=Math.max(0,n-RANGE),c=s.c.slice(from),t=s.t.slice(from).map(function(x){return x+s.t0;});
+  var r0=rg(),kind=r0[2],c,t,hi,lo,isL=kind!=='i',hs=H2&&H2[kind==='d'?'d':kind==='w'?'w':'m'];
+  if(!isL){var n=s.c.length,from=Math.max(0,n-r0[3]);c=s.c.slice(from);t=s.t.slice(from).map(function(x){return x+s.t0;});hi=Math.max.apply(null,s.h.slice(from));lo=Math.min.apply(null,s.l.slice(from));}
+  else{var arr=hs&&hs[cur],ds=H2&&H2[kind==='d'?'dd':kind==='w'?'wd':'md'];
+    if(!arr||!ds){document.getElementById('box').innerHTML='<div class="msg">長い期間のデータを読み込み中です（1日1回更新）。</div><div class="rng">'+RG.map(function(r){return '<button data-r="'+r[0]+'" class="'+(RANGE===r[0]?'on':'')+'">'+r[1]+'</button>';}).join('')+'</div>';return;}
+    c=[];t=[];var st=Math.max(0,arr.length-r0[3]);for(var q=st;q<arr.length;q++){if(arr[q]!=null){c.push(arr[q]);t.push(ds[q]);}}
+    if(c.length<2){document.getElementById('box').innerHTML='<div class="msg">この通貨のこの期間のデータが足りません。</div><div class="rng">'+RG.map(function(r){return '<button data-r="'+r[0]+'" class="'+(RANGE===r[0]?'on':'')+'">'+r[1]+'</button>';}).join('')+'</div>';return;}
+    hi=Math.max.apply(null,c);lo=Math.min.apply(null,c);}
   var last=c[c.length-1],first=c[0],df=last-first,pc=df/first*100;
-  var hi=Math.max.apply(null,s.h.slice(from)),lo=Math.min.apply(null,s.l.slice(from));
   var W=640,H=260,L=8,R=62,T=12,B=26,mn=lo,mx=hi,pad=(mx-mn)*.08||1;mn-=pad;mx+=pad;
   var X=function(i){return L+(W-L-R)*i/Math.max(1,c.length-1);},Y=function(v){return T+(H-T-B)*(1-(v-mn)/(mx-mn));};
   var col=df>=0?'var(--up)':'var(--dn)',pts=c.map(function(v,i){return X(i).toFixed(1)+','+Y(v).toFixed(1);}).join(' ');
   var g='';for(var i=0;i<=4;i++){var v=mn+(mx-mn)*i/4;g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" stroke="var(--bd)"/><text x="'+(W-R+4)+'" y="'+(Y(v)+4).toFixed(1)+'" font-size="10" fill="var(--tx2)">'+esc(fmt(v,cur))+'</text>';}
-  [0,.5,1].forEach(function(f,k){var i=Math.round((c.length-1)*f);g+='<text x="'+(k===0?L:k===2?W-R:X(i)).toFixed(1)+'" y="'+(H-8)+'" font-size="10" text-anchor="'+(k===0?'start':k===2?'end':'middle')+'" fill="var(--tx2)">'+esc(lab(t[i],RANGE>288))+'</text>';});
+  [0,.5,1].forEach(function(f,k){var i=Math.round((c.length-1)*f);g+='<text x="'+(k===0?L:k===2?W-R:X(i)).toFixed(1)+'" y="'+(H-8)+'" font-size="10" text-anchor="'+(k===0?'start':k===2?'end':'middle')+'" fill="var(--tx2)">'+esc(isL?(kind==='m'||r0[0]==='5y'||r0[0]==='3y'||r0[0]==='1y'?ldm(t[i]):ld(t[i])):lab(t[i],r0[0]==='3d'))+'</text>';});
   var area=X(0).toFixed(1)+','+(H-B)+' '+pts+' '+X(c.length-1).toFixed(1)+','+(H-B);
-  var h='<div><span class="pr">'+esc(fmt(last,cur))+'</span><span class="ch '+(df>=0?'up':'dn')+'">'+(df>=0?'+':'')+esc(fmt(df,cur))+'（'+(pc>=0?'+':'')+pc.toFixed(2)+'%）</span></div><div class="sub">'+esc(s.n)+'・'+esc(lab(t[t.length-1],true))+' 時点の5分足 ／ 変化は表示期間の最初との比較</div>';
+  var h='<div><span class="pr">'+esc(fmt(last,cur))+'</span><span class="ch '+(df>=0?'up':'dn')+'">'+(df>=0?'+':'')+esc(fmt(df,cur))+'（'+(pc>=0?'+':'')+pc.toFixed(2)+'%）</span></div><div class="sub">'+esc(s.n)+'・'+(isL?esc(ld(t[t.length-1]))+' 時点の'+(kind==='d'?'日足':kind==='w'?'週足':'月足'):esc(lab(t[t.length-1],true))+' 時点の5分足')+' ／ 変化は表示期間の最初との比較</div>';
   h+='<div class="rng">'+RG.map(function(r){return '<button data-r="'+r[0]+'" class="'+(RANGE===r[0]?'on':'')+'">'+r[1]+'</button>';}).join('')+'</div>';
   h+='<svg id="sv" viewBox="0 0 '+W+' '+H+'">'+g+'<polygon points="'+area+'" fill="'+col+'" opacity=".08"/><polyline points="'+pts+'" fill="none" stroke="'+col+'" stroke-width="1.8" stroke-linejoin="round"/><line id="cl" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--tx2)" stroke-dasharray="3 3" style="display:none"/></svg>';
   h+='<div class="kv"><div>高値<b>'+esc(fmt(hi,cur))+'</b></div><div>安値<b>'+esc(fmt(lo,cur))+'</b></div><div>値幅<b>'+esc(fmt(hi-lo,cur))+'</b></div></div>';
   document.getElementById('box').innerHTML=h;
   var sv=document.getElementById('sv'),tip=document.getElementById('tip'),cl=document.getElementById('cl');
   function mv(e){var r=sv.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX),x=(cx-r.left)/r.width*W,i=Math.round((x-L)/(W-L-R)*(c.length-1));if(i<0||i>=c.length)return;
-    cl.setAttribute('x1',X(i));cl.setAttribute('x2',X(i));cl.style.display='';tip.style.display='block';tip.textContent=lab(t[i],true)+'　'+fmt(c[i],cur);tip.style.left=Math.min(window.innerWidth-150,Math.max(4,cx-50))+'px';tip.style.top=(window.scrollY+r.top+4)+'px';}
+    cl.setAttribute('x1',X(i));cl.setAttribute('x2',X(i));cl.style.display='';tip.style.display='block';tip.textContent=(isL?ld(t[i]):lab(t[i],true))+'　'+fmt(c[i],cur);tip.style.left=Math.min(window.innerWidth-150,Math.max(4,cx-50))+'px';tip.style.top=(window.scrollY+r.top+4)+'px';}
   sv.addEventListener('mousemove',mv);sv.addEventListener('touchmove',mv,{passive:true});sv.addEventListener('mouseleave',function(){tip.style.display='none';cl.style.display='none';});
   var u=new Date(D.at.replace('Z',':00Z'));document.getElementById('up').textContent='取得 '+(u.getMonth()+1)+'/'+u.getDate()+' '+p2(u.getHours())+':'+p2(u.getMinutes())+'（このページは1分ごとに読み直します。データは約5分ごとの更新で、GitHubの都合で遅れることがあります）';
 }
-document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.dataset.k){cur=b.dataset.k;history.replaceState(null,'','#'+cur);render();}else if(b.dataset.r){RANGE=Number(b.dataset.r);render();}});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.dataset.k){cur=b.dataset.k;history.replaceState(null,'','#'+cur);render();}else if(b.dataset.r){RANGE=b.dataset.r;render();}});
 function load(){fetch(URL+'?t='+Date.now()).then(function(r){return r.json();}).then(function(j){D=j;render();}).catch(function(){if(!D)document.getElementById('box').innerHTML='<div class="msg">読み込めませんでした。</div>';});}
 var h=(location.hash||'').replace('#','');if(h)cur=h;
-load();setInterval(load,60000);
+function loadH(){fetch(HURL+'?t='+Date.now()).then(function(r){return r.json();}).then(function(j){H2=j;render();}).catch(function(){});}
+load();loadH();setInterval(load,60000);setInterval(loadH,1800000);
 })();
 </script>
 </body>
