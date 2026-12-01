@@ -25,6 +25,6 @@ jobs:
         run: |
           git config user.name "stock-bot"
           git config user.email "stock-bot@users.noreply.github.com"
-          git add data/prices.json
+          git add data/prices.json data/nk225.json
           git diff --cached --quiet || git commit -m "update prices"
           git push

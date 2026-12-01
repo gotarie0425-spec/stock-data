@@ -33,3 +33,19 @@ for e in out['errors'][:10]:
     print(e)
 if not out['stocks']:
     sys.exit(1)
+
+# 日経平均の長期（アプリ用の market/nk225 と同じ形）
+try:
+    n = yf.download('^N225', period='8mo', interval='1d', auto_adjust=False, progress=False)
+    if hasattr(n.columns, 'levels') and n.columns.nlevels > 1:
+        n.columns = n.columns.get_level_values(0)
+    n = n.dropna(subset=['Close']).tail(130)
+    ix = list(n.index)
+    nk = {'asOf': '%d年%d月%d日' % (ix[-1].year, ix[-1].month, ix[-1].day),
+          'c': [round(float(v), 2) for v in n['Close']],
+          'd': ['%d/%d' % (i.month, i.day) for i in ix]}
+    if len(nk['c']) >= 100:
+        json.dump(nk, open('data/nk225.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+        print('nk225', len(nk['c']), nk['asOf'])
+except Exception as e:
+    print('nk225 skipped', e)
