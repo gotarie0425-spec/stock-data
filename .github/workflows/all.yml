@@ -19,7 +19,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with: {python-version: '3.11'}
-      - run: pip install yfinance pandas xlrd
+      - run: pip install yfinance pandas xlrd openpyxl
       - name: skip if fresh
         id: fresh
         run: |
