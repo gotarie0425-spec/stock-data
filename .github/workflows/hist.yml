@@ -21,7 +21,7 @@ jobs:
       - run: python fetch_hist.py
       - name: publish to hist branch (history not kept)
         run: |
-          mkdir /tmp/pub && cp hist.json /tmp/pub/ && (cp nkl.json oj1.json oj2.json oj3.json /tmp/pub/ || true)
+          mkdir /tmp/pub && cp hist.json /tmp/pub/ && (cp nkl.json oj1.json oj2.json oj3.json stk.json /tmp/pub/ || true)
           cd /tmp/pub
           git init -q -b hist
           git config user.name stock-bot
