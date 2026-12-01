@@ -1,0 +1,19 @@
+name: fetch-fin
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  f:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install requests beautifulsoup4
+      - run: python fetch_fin.py
+      - run: |
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add data/fin.json
+          git commit -m "fin" || exit 0
+          git pull --rebase -q origin main
+          git push -q origin main
