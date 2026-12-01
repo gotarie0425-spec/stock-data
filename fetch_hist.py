@@ -26,3 +26,30 @@ for yfs,key,name,grp,q in SYMS:
         out['errors'].append(key+': '+traceback.format_exc()[-150:])
 json.dump(out,open('hist.json','w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
 print(len(out['d']),len(out['errors']),len(json.dumps(out)))
+
+# 日経平均の長期グラフ（アプリの market/nkl と同じ形）
+try:
+    n = yf.download('^N225', period='11y', interval='1d', auto_adjust=False, progress=False)
+    if hasattr(n.columns, 'nlevels') and n.columns.nlevels > 1:
+        n.columns = n.columns.get_level_values(0)
+    n = n.dropna(subset=['Close'])
+    n.index = pd.to_datetime(n.index).tz_localize(None).normalize()
+    cl = n['Close'].astype(float)
+    lab = lambda d: '%02d/%d/%d' % (d.year % 100, d.month, d.day)
+    r1 = lambda v: round(float(v), 1)
+    y1 = cl.tail(250)
+    wk = cl.groupby([cl.index.isocalendar().year.values, cl.index.isocalendar().week.values])
+    wlast = wk.last(); wfirst = pd.Series([g.index[0] for _, g in wk], index=wlast.index)
+    wd = [(wfirst[k], wlast[k]) for k in wlast.index]
+    mk = cl.groupby([cl.index.year, cl.index.month]); ml = mk.last()
+    md2 = [('%02d/%d' % (k[0] % 100, k[1]), v) for k, v in ml.items()]
+    nkl = {'asOf': cl.index[-1].strftime('%Y-%m-%d'),
+           'y1': {'c': [r1(v) for v in y1], 'd': [lab(i) for i in y1.index]},
+           'y3': {'c': [r1(v) for _, v in wd[-156:]], 'd': [lab(d) for d, _ in wd[-156:]]},
+           'y5': {'c': [r1(v) for _, v in wd[-260:]], 'd': [lab(d) for d, _ in wd[-260:]]},
+           'y10': {'c': [r1(v) for _, v in md2[-120:]], 'd': [d for d, _ in md2[-120:]]}}
+    if len(nkl['y10']['c']) >= 100 and len(nkl['y5']['c']) >= 200:
+        json.dump(nkl, open('nkl.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+        print('nkl', nkl['asOf'], [len(nkl[k]['c']) for k in ('y1', 'y3', 'y5', 'y10')])
+except Exception:
+    print('nkl skipped', traceback.format_exc()[-300:])
