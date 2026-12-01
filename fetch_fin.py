@@ -3,9 +3,9 @@ from bs4 import BeautifulSoup
 H={'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36','Accept-Language':'ja'}
 codes=[c.strip() for c in open('codes.txt') if c.strip()]
 def get(u):
-    for i in range(3):
+    for i in range(2):
         try:
-            r=requests.get(u,headers=H,timeout=30)
+            r=requests.get(u,headers=H,timeout=15)
             if r.status_code==200:return r.text
         except Exception:pass
         time.sleep(1.5)
@@ -50,7 +50,8 @@ def prof(code):
     if not ma:return None
     return [round(int(ma.group(1).replace(',',''))/10),float(mg.group(1)) if mg else None]
 F={};S={};errs=[]
-for c in codes:
+for n,c in enumerate(codes):
+    if n%20==0:print(n,len(F),len(S),flush=True)
     p=perf(c)
     if p:F[c]=p
     else:errs.append(c)
