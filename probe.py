@@ -1,9 +1,9 @@
-import requests,re,sys
+import requests,re
 H={'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36','Accept-Language':'ja'}
-for code,pg in [('7203','performance'),('7203','profile')]:
-    r=requests.get(f'https://finance.yahoo.co.jp/quote/{code}.T/{pg}',headers=H,timeout=30)
-    t=r.text
-    print(pg,r.status_code,len(t))
-    i=t.find('業績のテーブル'); print('tbl',i, t[i-100:i+1500] if i>0 else '')
-    for k in ['平均年収','averageAnnualSalary','AverageAnnualSalary','grossProfit','売上総利益']:
-        j=t.find(k); print(k,j,t[max(0,j-150):j+250].replace('\n',' ') if j>=0 else '')
+t=requests.get('https://finance.yahoo.co.jp/quote/7203.T/profile',headers=H,timeout=30).text
+for m in re.finditer('平均',t):
+    print(m.start(),t[max(0,m.start()-200):m.start()+200].replace('\n',' '));print('----')
+for m in re.finditer(r'(?i)salary|averageAge|平均年齢',t):
+    print('K',m.start(),t[max(0,m.start()-100):m.start()+150].replace('\n',' '))
+t2=requests.get('https://finance.yahoo.co.jp/quote/7203.T/performance',headers=H,timeout=30).text
+i=t2.find('<tbody>',t2.find('業績のテーブル')); print(re.sub(r'class="[^"]*"','',t2[i:i+2500]))
