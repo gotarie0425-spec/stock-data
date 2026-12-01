@@ -53,3 +53,40 @@ try:
         print('nkl', nkl['asOf'], [len(nkl[k]['c']) for k in ('y1', 'y3', 'y5', 'y10')])
 except Exception:
     print('nkl skipped', traceback.format_exc()[-300:])
+
+# ローソク足（全日本株の直近20営業日）: アプリの market/oj1..oj3 にそのまま書ける形
+try:
+    codes = [c.strip() for c in open('codes.txt', encoding='utf-8') if c.strip()]
+    df2 = yf.download([c + '.T' for c in codes], period='2mo', interval='1d', auto_adjust=False,
+                      group_by='ticker', progress=False, threads=True)
+    idx = df2.index.tz_localize(None) if getattr(df2.index, 'tz', None) is not None else df2.index
+    cnt = {}
+    for c in codes:
+        try:
+            s2 = df2[c + '.T']['Close'].dropna()
+            for i in s2.index:
+                cnt[i] = cnt.get(i, 0) + 1
+        except Exception:
+            pass
+    good = [i for i in sorted(cnt) if cnt[i] >= len(codes) * 0.8][-20:]
+    labs = ['%d/%d' % (i.month, i.day) for i in good]
+    def r2(v):
+        v = float(v)
+        return None if v != v else (round(v, 1) if abs(v) >= 500 else round(v, 2))
+    S = {}
+    for c in codes:
+        try:
+            t = df2[c + '.T'].reindex(good)
+            if t['Close'].isna().all():
+                continue
+            S[c] = {'o': [r2(v) for v in t['Open']], 'h': [r2(v) for v in t['High']], 'l': [r2(v) for v in t['Low']]}
+        except Exception:
+            pass
+    ks = sorted(S)
+    n3 = (len(ks) + 2) // 3
+    for j in range(3):
+        part = {k: S[k] for k in ks[j * n3:(j + 1) * n3]}
+        json.dump({'d': labs, 'at': out['at'], 's': part}, open('oj%d.json' % (j + 1), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    print('ohlc', len(S), labs[0], labs[-1])
+except Exception:
+    print('ohlc skipped', traceback.format_exc()[-300:])
