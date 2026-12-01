@@ -8,7 +8,7 @@ tickers = [c + '.T' for c in codes] + ['USDJPY=X', '^N225']
 import traceback
 out = {'fetchedAt': dt.datetime.utcnow().isoformat() + 'Z', 'source': 'yfinance', 'stocks': {}, 'errors': []}
 try:
-    df = yf.download(tickers, period='10d', interval='1d', auto_adjust=False,
+    df = yf.download(tickers, period='1mo', interval='1d', auto_adjust=False,
                      group_by='ticker', progress=False, threads=True)
 except Exception:
     df = None
