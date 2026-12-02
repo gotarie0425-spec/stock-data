@@ -1,0 +1,27 @@
+name: fetch-gp
+on:
+  schedule:
+    - cron: '30 19 * * 5'   # 毎週土曜 4:30 JST
+  workflow_dispatch:
+    inputs:
+      limit:
+        default: '9999'
+permissions:
+  contents: write
+jobs:
+  g:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install requests beautifulsoup4
+      - run: python fetch_gp.py
+        env:
+          LIMIT: ${{ github.event.inputs.limit || '9999' }}
+      - run: |
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add data/gp.json
+          git commit -m "gp" || exit 0
+          git pull --rebase -q -X theirs origin main
+          git push -q origin main
