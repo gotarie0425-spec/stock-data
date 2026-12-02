@@ -23,7 +23,7 @@ Object.keys(D.s).forEach(function(c){var s=D.s[c],n=D.names[c]||c;if(q&&(n.toLow
 rows.sort(function(a,b){var x=a[K],y=b[K];if(x==null)return 1;if(y==null)return -1;return K==='n'?(x<y?-1:1)*DIR*-1:(x-y)*DIR;});
 document.getElementById('b').innerHTML=rows.map(function(o){var u=o.r!=null&&o.r>=0;return '<tr><td>'+o.n+' <span class="m">'+o.c+'</span></td><td>'+o.p.toLocaleString()+'</td><td class="'+(u?'up':'dn')+'">'+(o.r==null?'—':(u?'+':'')+o.r.toFixed(2)+'%')+'</td><td>'+o.h.toLocaleString()+'</td><td>'+o.l.toLocaleString()+'</td><td>'+o.v.toLocaleString()+'</td><td>'+spark(o.sp,u)+'</td></tr>';}).join('');}
 function load(){fetch(URL+'?t='+Date.now()).then(function(r){return r.json();}).then(function(j){D=j;var t=new Date(j.at.replace('Z',':00Z'));document.getElementById('up').textContent='取得：'+t.toLocaleString('ja-JP')+'　（'+Object.keys(j.s).length+'銘柄）';render();}).catch(function(){document.getElementById('up').textContent='読み込めませんでした（市場が開く平日の朝から表示されます）。';});}
-document.getElementById('q').oninput=render;
+var m=location.search.match(/[?&]q=([^&]*)/);if(m)document.getElementById('q').value=decodeURIComponent(m[1]);document.getElementById('q').oninput=render;
 document.querySelectorAll('th[data-k]').forEach(function(h){h.onclick=function(){var k=h.dataset.k;if(K===k)DIR=-DIR;else{K=k;DIR=-1;}render();};});
 load();setInterval(load,60000);
 </script></body></html>
