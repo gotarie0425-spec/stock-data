@@ -8,7 +8,8 @@ def get(u):
         try:
             r=requests.get(u,headers=H,timeout=15)
             if r.status_code==200:return r.text
-        except Exception:pass
+            print('status',u,r.status_code,flush=True)
+        except Exception as e:print('exc',u,repr(e)[:150],flush=True)
         time.sleep(1.5)
     return None
 def num(s):
@@ -20,7 +21,8 @@ def perf(code):
     if not t:return None
     soup=BeautifulSoup(t,'html.parser')
     tb=soup.find('table',attrs={'aria-label':'業績のテーブル'})
-    if not tb:return None
+    if not tb:
+        print('notable',code,len(t),flush=True);return None
     rows=[]
     for tr in tb.find('tbody').find_all('tr'):
         th=tr.find('th');tds=tr.find_all('td')
