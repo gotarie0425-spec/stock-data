@@ -16,7 +16,8 @@ for c in codes:
                        round(float(prev['Close'].iloc[-1]), 1) if prev is not None and len(prev) else None,
                        round(float(last['High'].max()), 1), round(float(last['Low'].min()), 1),
                        int(last['Volume'].sum()), last.index[-1].strftime('%m/%d %H:%M'),
-                       [round(float(v), 1) for v in last['Close'].iloc[::3]]]
+                       [round(float(v), 1) for v in last['Close']],
+                       [i.hour * 60 + i.minute for i in last.index]]
     except Exception:
         out['errors'].append(c)
 out['names'] = names
