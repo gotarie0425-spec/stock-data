@@ -1,5 +1,4 @@
-import requests,re
-H={'User-Agent':'Mozilla/5.0'}
-for u in ['https://www.nta.go.jp/publication/statistics/kokuzeicho/jikeiretsu/index.htm','https://www.nta.go.jp/publication/statistics/kokuzeicho/minkan/index.htm','https://www.nta.go.jp/publication/statistics/kokuzeicho/minkan/jikeiretsu/index.htm']:
-    r=requests.get(u,headers=H,timeout=40);print(u,r.status_code,len(r.text))
-    for m in re.findall(r'href="([^"]*(?:xlsx?|jikeiretsu)[^"]*)"',r.text)[:25]:print('  ',m)
+import requests
+H={'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36','Accept-Language':'ja,en;q=0.8','Accept':'text/html,application/xhtml+xml'}
+r=requests.get('https://www.nta.go.jp/publication/statistics/kokuzeicho/minkan/index.htm',headers=H,timeout=40)
+print(r.status_code,r.headers.get('content-type'));print(r.text[:1200])
