@@ -4,13 +4,13 @@ H={'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Ch
 import os
 codes=[c.strip() for c in open('codes.txt') if c.strip()][:int(os.environ.get('LIMIT','9999'))]
 def get(u):
-    for i in range(2):
+    for i in range(4):
         try:
             r=requests.get(u,headers=H,timeout=15)
             if r.status_code==200:return r.text
             print('status',u,r.status_code,flush=True)
         except Exception as e:print('exc',u,repr(e)[:150],flush=True)
-        time.sleep(1.5)
+        time.sleep(15*(i+1))
     return None
 def num(s):
     s=s.replace(',','').replace('％','').replace('%','').strip()
@@ -52,16 +52,21 @@ def prof(code):
     ma=re.match(r'([\d,]+)千円',a);mg=re.match(r'([\d.]+)歳',g)
     if not ma:return None
     return [round(int(ma.group(1).replace(',',''))/10),float(mg.group(1)) if mg else None]
+import os
 F={};S={};errs=[]
+if os.path.exists('data/fin.json'):
+    try:
+        o=json.load(open('data/fin.json'));F=o.get('f',{});S=o.get('sal',{})
+    except Exception:pass
 for n,c in enumerate(codes):
     if n%20==0:print(n,len(F),len(S),flush=True)
     p=perf(c)
     if p:F[c]=p
     else:errs.append(c)
-    time.sleep(0.25)
+    time.sleep(1.2)
     q=prof(c)
     if q:S[c]=q
-    time.sleep(0.25)
+    time.sleep(1.2)
 now=datetime.datetime.utcnow()+datetime.timedelta(hours=9)
 json.dump({'at':now.strftime('%Y-%m-%d'),'nf':len(F),'ns':len(S),'errs':errs,'f':F,'sal':S},open('data/fin.json','w'),ensure_ascii=False,separators=(',',':'))
 print(len(F),len(S),len(errs))
