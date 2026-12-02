@@ -1,0 +1,22 @@
+name: fetch-detail
+on:
+  schedule:
+    - cron: '30 21 * * 0-4'   # 火〜土 6:30 JST
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install yfinance
+      - run: python fetch_detail.py
+      - run: |
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add data/detail.json
+          git commit -m "detail" || exit 0
+          git pull --rebase -q -X theirs origin main
+          git push -q origin main
