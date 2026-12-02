@@ -1,0 +1,27 @@
+name: fetch-prof
+on:
+  schedule:
+    - cron: '0 20 * * 5'   # 毎週土曜 5:00 JST
+  workflow_dispatch:
+    inputs:
+      limit:
+        default: '9999'
+permissions:
+  contents: write
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install requests beautifulsoup4
+      - run: python fetch_prof.py
+        env:
+          LIMIT: ${{ github.event.inputs.limit || '9999' }}
+      - run: |
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add data/prof.json
+          git commit -m "prof" || exit 0
+          git pull --rebase -q -X theirs origin main
+          git push -q origin main
