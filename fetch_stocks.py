@@ -2,7 +2,7 @@
 import json, datetime as dt, traceback
 import yfinance as yf
 names = json.load(open('data/names.json', encoding='utf-8'))
-codes = sorted(names)
+codes = sorted(set(names) | set(open('codes.txt').read().split()))
 tk = [c + '.T' for c in codes]
 out = {'at': dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), 's': {}, 'errors': []}
 df = yf.download(tk, period='5d', interval='5m', auto_adjust=False, group_by='ticker', progress=False, threads=True)
