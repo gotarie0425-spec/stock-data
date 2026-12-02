@@ -1,5 +1,7 @@
 name: fetch-fin
 on:
+  schedule:
+    - cron: '0 19 * * 5'   # 毎週土曜 4:00 JST
   workflow_dispatch:
     inputs:
       limit:
