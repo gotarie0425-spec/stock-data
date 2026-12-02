@@ -1,7 +1,8 @@
 import requests,re,json,time,datetime,sys
 from bs4 import BeautifulSoup
 H={'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36','Accept-Language':'ja'}
-codes=[c.strip() for c in open('codes.txt') if c.strip()]
+import os
+codes=[c.strip() for c in open('codes.txt') if c.strip()][:int(os.environ.get('LIMIT','9999'))]
 def get(u):
     for i in range(2):
         try:
