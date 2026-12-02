@@ -1,0 +1,23 @@
+name: fetch-us
+on:
+  schedule:
+    - cron: '20 21 * * 1-5'   # 火〜土 6:20 JST（前日の米国株の終値）
+    - cron: '40 21 * * 1-5'   # 取りこぼし時の再実行
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  u:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install yfinance
+      - run: python fetch_us.py
+      - run: |
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add data/us.json
+          git commit -m "us" || exit 0
+          git pull --rebase -q -X theirs origin main
+          git push -q origin main
