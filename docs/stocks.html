@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>株価ライブ｜株価チェック</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--tx:#161b2e;--tx2:#667089;--bd:#e3e7f1;--ac:#3b5bdb;--up:#e03131;--dn:#1971c2}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1220;--card:#171d31;--tx:#e8ecf8;--tx2:#9099b5;--bd:#27304a;--ac:#8aa2ff;--up:#ff6b6b;--dn:#74c0fc}}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+.w{max-width:900px;margin:0 auto;padding:12px}h1{font-size:19px;margin:6px 0}
+.m{color:var(--tx2);font-size:12px}input{width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);margin:8px 0}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;overflow:hidden}
+th,td{padding:7px 8px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}th{cursor:pointer;color:var(--tx2);font-size:12px;position:sticky;top:0;background:var(--card)}
+td:first-child,th:first-child{text-align:left}.up{color:var(--up)}.dn{color:var(--dn)}svg{vertical-align:middle}
+</style></head><body><div class="w">
+<h1>📈 株価ライブ（日経225）</h1>
+<div class="m" id="up">読み込み中…</div>
+<div class="m">日本株は約20分遅れの値です。平日9:00〜16:00に5分ごとに取得し、この画面は1分ごとに読み直します（GitHubの混雑で数分〜十数分遅れることがあります）。見出しをタップで並べ替え。</div>
+<input id="q" placeholder="会社名・コードで絞り込み">
+<table><thead><tr><th data-k="n">銘柄</th><th data-k="p">現在値</th><th data-k="r">前日比</th><th data-k="h">高値</th><th data-k="l">安値</th><th data-k="v">出来高</th><th>推移</th></tr></thead><tbody id="b"></tbody></table>
+</div><script>
+var URL='https://raw.githubusercontent.com/gotarie0425-spec/stock-data/quotes/stocks.json',D=null,K='r',DIR=-1;
+function spark(a,up){if(!a||a.length<2)return '';var mn=Math.min.apply(0,a),mx=Math.max.apply(0,a),r=(mx-mn)||1;var p=a.map(function(v,i){return (i*60/(a.length-1)).toFixed(1)+','+(18-(v-mn)/r*16).toFixed(1);}).join(' ');return '<svg width="62" height="20"><polyline fill="none" stroke="'+(up?'#e03131':'#1971c2')+'" stroke-width="1.5" points="'+p+'"/></svg>';}
+function render(){if(!D)return;var q=document.getElementById('q').value.trim().toLowerCase(),rows=[];
+Object.keys(D.s).forEach(function(c){var s=D.s[c],n=D.names[c]||c;if(q&&(n.toLowerCase().indexOf(q)<0&&c.toLowerCase().indexOf(q)<0))return;var r=s[1]?(s[0]/s[1]-1)*100:null;rows.push({c:c,n:n,p:s[0],r:r,h:s[2],l:s[3],v:s[4],t:s[5],sp:s[6]});});
+rows.sort(function(a,b){var x=a[K],y=b[K];if(x==null)return 1;if(y==null)return -1;return K==='n'?(x<y?-1:1)*DIR*-1:(x-y)*DIR;});
+document.getElementById('b').innerHTML=rows.map(function(o){var u=o.r!=null&&o.r>=0;return '<tr><td>'+o.n+' <span class="m">'+o.c+'</span></td><td>'+o.p.toLocaleString()+'</td><td class="'+(u?'up':'dn')+'">'+(o.r==null?'—':(u?'+':'')+o.r.toFixed(2)+'%')+'</td><td>'+o.h.toLocaleString()+'</td><td>'+o.l.toLocaleString()+'</td><td>'+o.v.toLocaleString()+'</td><td>'+spark(o.sp,u)+'</td></tr>';}).join('');}
+function load(){fetch(URL+'?t='+Date.now()).then(function(r){return r.json();}).then(function(j){D=j;var t=new Date(j.at.replace('Z',':00Z'));document.getElementById('up').textContent='取得：'+t.toLocaleString('ja-JP')+'　（'+Object.keys(j.s).length+'銘柄）';render();}).catch(function(){document.getElementById('up').textContent='読み込めませんでした（市場が開く平日の朝から表示されます）。';});}
+document.getElementById('q').oninput=render;
+document.querySelectorAll('th[data-k]').forEach(function(h){h.onclick=function(){var k=h.dataset.k;if(K===k)DIR=-DIR;else{K=k;DIR=-1;}render();};});
+load();setInterval(load,60000);
+</script></body></html>
