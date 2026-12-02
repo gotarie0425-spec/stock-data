@@ -24,6 +24,13 @@ for yfs,key,name,grp,q in SYMS:
         out['d'][key]=pick(dd);out['w'][key]=pick(wd);out['m'][key]=pick(md)
     except Exception:
         out['errors'].append(key+': '+traceback.format_exc()[-150:])
+# 仮想通貨は円で表示する（同じ日の米ドル/円をかける）
+for _g in ('d','w','m'):
+    _u=out[_g].get('USDJPY')
+    if not _u: continue
+    for yfs,key,name,grp,q in SYMS:
+        if grp!='cr' or key not in out[_g]: continue
+        out[_g][key]=[None if (a is None or b is None) else round(a*b,3) for a,b in zip(out[_g][key],_u)]
 json.dump(out,open('hist.json','w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
 print(len(out['d']),len(out['errors']),len(json.dumps(out)))
 

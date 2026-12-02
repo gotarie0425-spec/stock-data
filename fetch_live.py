@@ -15,5 +15,16 @@ for yfs,key,name,grp,q in SYMS:
         out['s'][key]={'n':name,'g':grp,'q':q,'t0':t[0],'t':[x-t[0] for x in t],'o':r('Open'),'h':r('High'),'l':r('Low'),'c':r('Close')}
     except Exception:
         out['errors'].append(key+': '+traceback.format_exc()[-150:])
+# 仮想通貨は円で表示する（ドル建ての値に、同じ時刻の米ドル/円をかける）
+import bisect
+_u=out['s'].get('USDJPY')
+if _u:
+    _ut=[_u['t0']+x for x in _u['t']]
+    for _k,_v in out['s'].items():
+        if _v['g']!='cr': continue
+        _idx=[max(0,bisect.bisect_right(_ut,_v['t0']+x)-1) for x in _v['t']]
+        for _col in ('o','h','l','c'):
+            _v[_col]=[round(a*_u['c'][i],3) for a,i in zip(_v[_col],_idx)]
+        _v['q']='jpy'
 json.dump(out,open('live.json','w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
 print({k:len(v['c']) for k,v in out['s'].items()},len(out['errors']))
