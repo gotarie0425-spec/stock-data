@@ -171,9 +171,21 @@ if len(ndr) < 90:
         ndr = [{'c': tk(r[k1]), 'n': str(r[k2]), 's': str(r[k3]) if k3 else ''} for _, r in nd.iterrows()]
     except Exception as e:
         log('ndx wiki failed', e)
-dj30 = wiki_table('https://en.wikipedia.org/wiki/Dow_Jones_Industrial_Average', [['Symbol', 'Ticker'], ['Company']])
-k1, k2, k3 = col(dj30, 'Symbol', 'Ticker'), col(dj30, 'Company'), col(dj30, 'Industry')
-djr = [{'c': tk(r[k1]), 'n': str(r[k2]), 's': str(r[k3]) if k3 else ''} for _, r in dj30.iterrows()]
+DOW_FALLBACK = [('AAPL','Apple'),('AMGN','Amgen'),('AMZN','Amazon'),('AXP','American Express'),('BA','Boeing'),('CAT','Caterpillar'),
+    ('CRM','Salesforce'),('CSCO','Cisco'),('CVX','Chevron'),('DIS','Walt Disney'),('GS','Goldman Sachs'),('HD','Home Depot'),
+    ('HON','Honeywell'),('IBM','IBM'),('JNJ','Johnson & Johnson'),('JPM','JPMorgan Chase'),('KO','Coca-Cola'),('MCD',"McDonald's"),
+    ('MMM','3M'),('MRK','Merck'),('MSFT','Microsoft'),('NKE','Nike'),('NVDA','Nvidia'),('PG','Procter & Gamble'),('SHW','Sherwin-Williams'),
+    ('TRV','Travelers'),('UNH','UnitedHealth'),('V','Visa'),('VZ','Verizon'),('WMT','Walmart')]
+djr = []
+try:
+    dj30 = wiki_table('https://en.wikipedia.org/wiki/Dow_Jones_Industrial_Average', [['Symbol', 'Ticker'], ['Company']])
+    k1, k2, k3 = col(dj30, 'Symbol', 'Ticker'), col(dj30, 'Company'), col(dj30, 'Industry')
+    djr = [{'c': tk(r[k1]), 'n': str(r[k2]), 's': str(r[k3]) if k3 else ''} for _, r in dj30.iterrows()]
+except Exception as e:
+    log('dow wiki failed', e)
+if len(djr) != 30:
+    djr = [{'c': a, 'n': b, 's': ''} for a, b in DOW_FALLBACK]
+    out['dow_fallback'] = True
 log('us lists', len(djr), len(spr), len(ndr))
 
 tickers = sorted({x['c'] for x in djr + spr + ndr})
