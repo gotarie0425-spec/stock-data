@@ -40,7 +40,7 @@ const $=id=>document.getElementById(id);
 const f=(v,d=2)=>v==null?'-':v.toLocaleString('ja-JP',{maximumFractionDigits:d});
 const pc=v=>v==null?'<span class="m">-</span>':`<span class="${v>0?'up':v<0?'dn':''}">${v>0?'+':''}${v.toFixed(2)}%</span>`;
 const COLS=[['c','コード'],['n','銘柄名'],['s','業種'],['w','ウエイト%'],['p','株価'],['d','前日比'],['wk','1週'],['mo','1か月']];
-async function init(){D=await (await fetch('members.json?'+Date.now())).json();render0()}
+async function init(){D=await (await fetch('members.json?'+Date.now())).json();const hk=location.hash.slice(1);if(D.idx[hk])cur=hk;if(D.idx[cur].rows.some(x=>x.w!=null)){sk='w';sd=-1}render0()}
 function render0(){
  $('at').textContent='更新: '+D.at.replace('T',' ').replace('Z',' UTC');
  $('tabs').innerHTML=Object.keys(D.idx).map(k=>`<span class="chip ${k===cur?'on':''}" onclick="sel('${k}')">${NAMES[k]||k}（${D.idx[k].rows.length}）</span>`).join('');
