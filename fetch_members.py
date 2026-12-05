@@ -25,7 +25,7 @@ def stat(closes):
 
     def pc(n):
         return round((last / c[-1 - n] - 1) * 100, 2) if len(c) > n and c[-1 - n] else None
-    return {'p': round(last, 2 if last < 1000 else 1), 'd': pc(1), 'w': pc(5), 'm': pc(len(c) - 1)}
+    return {'p': round(last, 2 if last < 1000 else 1), 'd': pc(1), 'wk': pc(5), 'mo': pc(len(c) - 1)}
 
 
 # ---------- 日本株の価格は data/all.json を流用 ----------
