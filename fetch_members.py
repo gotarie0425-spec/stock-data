@@ -130,26 +130,37 @@ log('growth', len(rows))
 
 
 def wiki_table(url, need):
+    """need: [[候補列名...],[候補列名...]] 各グループのどれかの列が含まれる表を返す"""
     html = get(url).decode('utf-8', 'ignore')
     for t in pd.read_html(io.StringIO(html)):
-        if all(any(n in str(c) for c in t.columns) for n in need):
+        t.columns = [' '.join(map(str, c)) if isinstance(c, tuple) else str(c) for c in t.columns]
+        if all(any(n in c for c in t.columns for n in grp) for grp in need):
             return t
     raise RuntimeError('table not found ' + url)
 
 
+def col(t, *keys):
+    for k in keys:
+        for c in t.columns:
+            if k in c:
+                return c
+    return None
+
+
 def tk(x):
-    return str(x).strip().replace('.', '-')
+    return re.sub(r'^(NYSE|NASDAQ):', '', str(x).strip()).replace('.', '-')
 
 
 us = {}
-sp = wiki_table('https://en.wikipedia.org/wiki/List_of_S%26P_500_companies', ['Symbol', 'Security'])
-spr = [{'c': tk(r['Symbol']), 'n': str(r['Security']), 's': str(r.get('GICS Sector', ''))} for _, r in sp.iterrows()]
-nd = wiki_table('https://en.wikipedia.org/wiki/Nasdaq-100', ['Ticker', 'Company'])
-sc = [c for c in nd.columns if 'Sector' in str(c) or 'Industry' in str(c)]
-ndr = [{'c': tk(r['Ticker']), 'n': str(r['Company']), 's': str(r[sc[0]]) if sc else ''} for _, r in nd.iterrows()]
-dj30 = wiki_table('https://en.wikipedia.org/wiki/Dow_Jones_Industrial_Average', ['Symbol', 'Company'])
-djr = [{'c': tk(r['Symbol']).replace('NYSE:', '').replace('NASDAQ:', ''), 'n': str(r['Company']),
-        's': str(r.get('Industry', ''))} for _, r in dj30.iterrows()]
+sp = wiki_table('https://en.wikipedia.org/wiki/List_of_S%26P_500_companies', [['Symbol', 'Ticker'], ['Security', 'Company']])
+k1, k2, k3 = col(sp, 'Symbol', 'Ticker'), col(sp, 'Security', 'Company'), col(sp, 'GICS Sector', 'Sector')
+spr = [{'c': tk(r[k1]), 'n': str(r[k2]), 's': str(r[k3]) if k3 else ''} for _, r in sp.iterrows()]
+nd = wiki_table('https://en.wikipedia.org/wiki/Nasdaq-100', [['Ticker', 'Symbol'], ['Company', 'Security']])
+k1, k2, k3 = col(nd, 'Ticker', 'Symbol'), col(nd, 'Company', 'Security'), col(nd, 'Sector', 'Industry')
+ndr = [{'c': tk(r[k1]), 'n': str(r[k2]), 's': str(r[k3]) if k3 else ''} for _, r in nd.iterrows()]
+dj30 = wiki_table('https://en.wikipedia.org/wiki/Dow_Jones_Industrial_Average', [['Symbol', 'Ticker'], ['Company']])
+k1, k2, k3 = col(dj30, 'Symbol', 'Ticker'), col(dj30, 'Company'), col(dj30, 'Industry')
+djr = [{'c': tk(r[k1]), 'n': str(r[k2]), 's': str(r[k3]) if k3 else ''} for _, r in dj30.iterrows()]
 log('us lists', len(djr), len(spr), len(ndr))
 
 tickers = sorted({x['c'] for x in djr + spr + ndr})
