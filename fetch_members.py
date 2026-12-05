@@ -156,9 +156,21 @@ us = {}
 sp = wiki_table('https://en.wikipedia.org/wiki/List_of_S%26P_500_companies', [['Symbol', 'Ticker'], ['Security', 'Company']])
 k1, k2, k3 = col(sp, 'Symbol', 'Ticker'), col(sp, 'Security', 'Company'), col(sp, 'GICS Sector', 'Sector')
 spr = [{'c': tk(r[k1]), 'n': str(r[k2]), 's': str(r[k3]) if k3 else ''} for _, r in sp.iterrows()]
-nd = wiki_table('https://en.wikipedia.org/wiki/Nasdaq-100', [['Ticker', 'Symbol'], ['Company', 'Security']])
-k1, k2, k3 = col(nd, 'Ticker', 'Symbol'), col(nd, 'Company', 'Security'), col(nd, 'Sector', 'Industry')
-ndr = [{'c': tk(r[k1]), 'n': str(r[k2]), 's': str(r[k3]) if k3 else ''} for _, r in nd.iterrows()]
+ndr = []
+try:
+    j = json.loads(get('https://api.nasdaq.com/api/quote/list-type/nasdaq100'))
+    for r in j['data']['data']['rows']:
+        ndr.append({'c': tk(r['symbol']), 'n': str(r['companyName']), 's': ''})
+    log('ndx via nasdaq api', len(ndr))
+except Exception as e:
+    log('nasdaq api failed', e)
+if len(ndr) < 90:
+    try:
+        nd = wiki_table('https://en.wikipedia.org/wiki/Nasdaq-100', [['Ticker', 'Symbol'], ['Company', 'Security']])
+        k1, k2, k3 = col(nd, 'Ticker', 'Symbol'), col(nd, 'Company', 'Security'), col(nd, 'Sector', 'Industry', 'ICB')
+        ndr = [{'c': tk(r[k1]), 'n': str(r[k2]), 's': str(r[k3]) if k3 else ''} for _, r in nd.iterrows()]
+    except Exception as e:
+        log('ndx wiki failed', e)
 dj30 = wiki_table('https://en.wikipedia.org/wiki/Dow_Jones_Industrial_Average', [['Symbol', 'Ticker'], ['Company']])
 k1, k2, k3 = col(dj30, 'Symbol', 'Ticker'), col(dj30, 'Company'), col(dj30, 'Industry')
 djr = [{'c': tk(r[k1]), 'n': str(r[k2]), 's': str(r[k3]) if k3 else ''} for _, r in dj30.iterrows()]
