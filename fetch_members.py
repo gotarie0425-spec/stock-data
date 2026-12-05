@@ -136,6 +136,7 @@ def wiki_table(url, need):
         t.columns = [' '.join(map(str, c)) if isinstance(c, tuple) else str(c) for c in t.columns]
         if all(any(n in c for c in t.columns for n in grp) for grp in need):
             return t
+    log('NOT FOUND', url, len(html), [list(t.columns)[:6] for t in pd.read_html(io.StringIO(html))][:12])
     raise RuntimeError('table not found ' + url)
 
 
