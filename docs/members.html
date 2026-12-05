@@ -16,6 +16,11 @@ th,td{padding:7px 8px;border-bottom:1px solid var(--bd);text-align:right;white-s
 td:first-child,th:first-child{text-align:left}td:nth-child(2),th:nth-child(2){text-align:left}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:560px){.g2{grid-template-columns:1fr}}
 .li{display:flex;justify-content:space-between;padding:3px 0;font-size:13px}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--chip)}
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.mo.on{display:flex}.sh{background:var(--bg);width:100%;max-width:700px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px}.kv b{color:var(--tx2);font-weight:500}
+.x{float:right;cursor:pointer;font-size:20px;color:var(--tx2)}
 </style></head><body><div class="w">
 <h1>📊 指数の構成銘柄</h1>
 <div class="m" id="at"></div>
@@ -27,6 +32,7 @@ td:first-child,th:first-child{text-align:left}td:nth-child(2),th:nth-child(2){te
 <div class="sc"><table><thead><tr id="hd"></tr></thead><tbody id="tb"></tbody></table></div>
 <p class="m">※株価は前営業日までの終値ベースです。投資の勧誘ではありません。</p>
 </div>
+<div class="mo" id="mo" onclick="if(event.target===this)closeM()"><div class="sh" id="sh"></div></div>
 <script>
 let D=null,cur='TOPIX',sk='w',sd=-1;
 const NAMES={TOPIX:'TOPIX',GROWTH:'グロース250',DJI:'ダウ',SPX:'S&P500',NDX:'ナスダック100'};
@@ -52,7 +58,7 @@ function draw(){
  $('cnt').textContent=L.length+'件'+(L.length>400?'（上位400件を表示。絞り込みで探せます）':'');
  $('hd').innerHTML=C.map(c=>`<th onclick="sortBy('${c[0]}')">${c[1]}${sk===c[0]?(sd<0?' ▼':' ▲'):''}</th>`).join('');
  const cu=I.cur==='USD'?'$':'';
- $('tb').innerHTML=L.slice(0,400).map(r=>'<tr>'+C.map(c=>{const v=r[c[0]];
+ $('tb').innerHTML=L.slice(0,400).map(r=>`<tr onclick="openM('${r.c}')">`+'' +C.map(c=>{const v=r[c[0]];
   if(c[0]==='w')return `<td>${v==null?'-':f(v,3)}</td>`;
   if(c[0]==='p')return `<td>${v==null?'-':cu+f(v)}</td>`;
   if(['d','wk','mo'].includes(c[0]))return `<td>${pc(v)}</td>`;
@@ -61,6 +67,37 @@ function draw(){
  const li=r=>`<div class="li"><span>${r.n.slice(0,14)} <span class="m">${r.c}</span></span>${pc(r.d)}</div>`;
  $('top').innerHTML=withD.slice(0,5).map(li).join('');
  $('bot').innerHTML=withD.slice(-5).reverse().map(li).join('');
+}
+
+const RAW='https://raw.githubusercontent.com/gotarie0425-spec/stock-data/main/data/';
+const CA={};
+async function jget(n){if(CA[n])return CA[n];try{CA[n]=await (await fetch(RAW+n+'.json?t='+Math.floor(Date.now()/600000))).json()}catch(e){CA[n]={}}return CA[n]}
+function closeM(){$('mo').classList.remove('on')}
+function spark(c){if(!c||c.length<2)return '';const mn=Math.min(...c),mx=Math.max(...c),W=640,H=120;
+ const pts=c.map((v,i)=>[i*W/(c.length-1),H-8-(v-mn)/(mx-mn||1)*(H-16)]);
+ const up=c[c.length-1]>=c[0];return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:120px"><polyline fill="none" stroke="${up?'#e03131':'#1971c2'}" stroke-width="2.5" points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}"/></svg>`}
+async function openM(code){
+ const I=D.idx[cur],r=I.rows.find(x=>x.c===code);if(!r)return;
+ const jp=I.cur==='JPY',cu=jp?'':'$';
+ $('sh').innerHTML=`<span class="x" onclick="closeM()">×</span><h2 style="margin:0">${r.n}</h2><div class="m">${r.c}・${r.s||''}</div>
+ <div class="card"><div class="kv"><b>株価</b><span>${r.p==null?'-':cu+f(r.p)}</span><b>前日比</b><span>${pc(r.d)}</span><b>1週</b><span>${pc(r.wk)}</span><b>1か月</b><span>${pc(r.mo)}</span>${r.w!=null?`<b>ウエイト</b><span>${f(r.w,3)}%</span>`:''}</div></div><div id="dt" class="m">読み込み中…</div>`;
+ $('mo').classList.add('on');
+ let h='';
+ if(jp){
+  const [a,pf,fn,gp]=await Promise.all([jget('all'),jget('prof'),jget('fin'),jget('gp')]);
+  const p=a.s&&a.s[code];
+  if(p)h+=`<div class="card"><b>直近${p.c.length}営業日の終値</b>${spark(p.c)}<div class="m">${p.d[0]} 〜 ${p.d[p.d.length-1]}</div></div>`;
+  const pr=pf.s&&pf.s[code];
+  if(pr)h+=`<div class="card"><b>会社情報</b><div class="kv">${['本社所在地','代表者名','設立年月日','市場名','上場年月日','決算','従業員数（連結）'].filter(k=>pr[k]).map(k=>`<b>${k.replace('（連結）','')}</b><span>${String(pr[k]).replace(/ Yahoo.*$/,'')}</span>`).join('')}</div></div>`;
+  const fi=fn.f&&fn.f[code];
+  if(fi){h+=`<div class="card"><b>業績（億円・予は会社予想）</b><div class="sc"><table><tr><th>期</th><th>売上</th><th>営業益</th><th>純益</th></tr>${fi.fy.map((y,i)=>`<tr><td>${y}</td><td>${f(fi.rev[i]&&fi.rev[i]/1,0)}</td><td>${f(fi.op[i],0)}</td><td>${f(fi.ni[i],0)}</td></tr>`).join('')}</table></div></div>`}
+  const g=gp.s&&gp.s[code];if(g)h+=`<div class="m">売上総利益率 ${g.r}%（${g.p}年）</div>`;
+  if(!pr&&!fi)h+='<div class="m">詳しい会社情報・業績は、日経225の銘柄だけ保存しています。</div>';
+  h+=`<p><a href="https://finance.yahoo.co.jp/quote/${code}.T" target="_blank" rel="noopener">Yahoo!ファイナンスで見る</a></p>`;
+ }else{
+  h+=`<p><a href="https://finance.yahoo.com/quote/${code}" target="_blank" rel="noopener">Yahoo Financeで見る</a></p>`;
+ }
+ $('dt').outerHTML=h;
 }
 $('q').addEventListener('input',draw);
 init().catch(e=>{$('at').textContent='データを読み込めませんでした: '+e});
