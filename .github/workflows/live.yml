@@ -7,6 +7,7 @@ on:
     - cron: '*/5 * * * *'
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: live
   cancel-in-progress: true
@@ -29,3 +30,9 @@ jobs:
           git add live.json
           git commit -q -m "live $(date -u +%FT%TZ)"
           git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" live
+      - name: 当日の終値が確定したら、株価の取得を動かす
+        continue-on-error: true
+        env: {GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}'}
+        run: |
+          R=$(python -W ignore close_check.py); echo "$R"
+          if [ "$R" = fetch ]; then gh workflow run fetch.yml --ref main; fi
