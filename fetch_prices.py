@@ -53,3 +53,15 @@ try:
         print('nk225', len(nk['c']), nk['asOf'])
 except Exception as e:
     print('nk225 skipped', e)
+
+# 直近20営業日の終値（アプリの market/c20 にそのまま書ける形）
+try:
+    S = out['stocks']; D = S['7203']['d'][-20:]; md = lambda d: '%d/%d' % (int(d[5:7]), int(d[8:10])); o = {}
+    for c, s in S.items():
+        if len(c) == 4 and s['d'][-20:] == D:
+            o[c] = [round(v, 1) if v >= 1000 else round(v, 2) for v in s['c'][-20:]]
+    if len(o) >= 150 and len(D) == 20:
+        json.dump({'at': out['fetchedAt'], 'd': [md(d) for d in D], 's': o}, open('data/c20.json', 'w', encoding='utf-8'), separators=(',', ':'))
+        print('c20', len(o), D[-1])
+except Exception as e:
+    print('c20 skipped', e)
