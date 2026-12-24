@@ -12,4 +12,4 @@ for c in T:
     time.sleep(.6)
 print(len(T), len(o))
 json.dump(o, open('/tmp/o.json', 'w'))
-subprocess.check_call(['openssl', 'cms', '-encrypt', '-binary', '-aes256', '-outform', 'DER', '-in', '/tmp/o.json', '-out', f'data/comp/ref{i}.enc', 'comp_ref_cert.pem'])
+subprocess.check_call(['openssl', 'cms', '-encrypt', '-binary', '-aes256', '-outform', 'DER', '-in', '/tmp/o.json', '-out', f'data/comp/refb{i}.enc', 'comp_ref_cert.pem'])
