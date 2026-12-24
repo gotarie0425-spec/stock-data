@@ -1,21 +1,54 @@
 name: companies
+# 指数の構成銘柄の企業情報（手動起動。comp-work への push でも動く）
 on:
+  workflow_dispatch:
   push:
     branches: [comp-work]
-    paths: ['probe.py']
+    paths: ['fetch_comp.py', '.github/workflows/comp.yml']
 permissions:
   contents: write
 jobs:
-  p:
+  list:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q requests
+      - run: python fetch_comp.py list
+      - uses: actions/upload-artifact@v4
+        with: {name: list, path: data/comp/list.json}
+  get:
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ['shard 0 10', 'shard 1 10', 'shard 2 10', 'shard 3 10', 'shard 4 10', 'shard 5 10', 'shard 6 10', 'shard 7 10', 'shard 8 10', 'shard 9 10', 'wiki', 'chart']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.11'}
       - run: pip install -q yfinance requests beautifulsoup4 lxml
-      - run: python probe.py
+      - uses: actions/download-artifact@v4
+        with: {name: list, path: data/comp}
+      - run: python fetch_comp.py ${{ matrix.job }}
+      - run: rm data/comp/list.json
+      - run: echo "N=$(echo '${{ matrix.job }}' | tr ' ' '-')" >> $GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with: {name: 'part-${{ env.N }}', path: data/comp/*.json}
+  save:
+    needs: get
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: data/comp, merge-multiple: true}
       - run: |
+          ls -la data/comp
           git config user.name github-actions
           git config user.email actions@github.com
-          git add probe.json && git commit -qm "probe" && git push -q
+          git add data/comp && git commit -qm "企業情報（構成銘柄）" || exit 0
+          for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && exit 0; sleep 5; done; exit 1
