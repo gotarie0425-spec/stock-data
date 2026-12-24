@@ -198,6 +198,7 @@ def wiki():
                 for a in al:
                     for c in B.get(a, []): out[c] = {'t': pg['title'], 'x': x[:700]}
     ext(T, False); a = len(out); ext(guess, True)
+    if os.path.exists(D + '/wiki.json') and len(out) < len(L): out = {**{c: v for c, v in load(D + '/wiki.json')['s'].items() if c in L}, **out}
     dump({'at': now(), 's': out}, D + '/wiki.json')
     print('wiki', a, len(out), {m: sum(1 for c in out if L[c]['m'] == m) for m in ('JP', 'US')})
 
@@ -222,7 +223,37 @@ def chart():
                 except Exception: pass
             time.sleep(2)
         print(iv, sum(1 for v in out.values() if k in v), flush=True)
+    if os.path.exists(D + '/chart.json'): out = {**{c: v for c, v in load(D + '/chart.json')['s'].items() if c in L}, **out}
     dump({'at': now(), 's': out}, D + '/chart.json')
+
+
+def weekly(i, n):
+    """週1回の更新。指標は全社、業績・基本情報は4分の1ずつ（約1か月でひと回り）。取れない会社は前回の値を残す。"""
+    L = load(D + '/list.json')['s']; old = load(D + '/info.json')['s'] if os.path.exists(D + '/info.json') else {}
+    wk = datetime.date.today().isocalendar()[1] % 4; cs = sorted(L)[i::n]; out = {}; bad = []; t0 = time.time()
+    # 途中で時間切れになっても毎週同じ会社が残らないよう、始める場所をずらす
+    k0 = len(cs) * wk // 4; cs = cs[k0:] + cs[:k0]
+    for j, c in enumerate(cs):
+        jp = L[c]['m'] == 'JP'; p0 = old.get(c, {}); t, o = info(c + '.T' if jp else c)
+        if not o: bad.append(c); continue
+        turn = sum(map(ord, c)) % 4 == wk or 'fin' not in p0 or (jp and 'addr' not in p0); f = None; p = {}
+        if turn and jp: f = jpfin(c); time.sleep(1.5); p = jpprof(c); time.sleep(1.5)
+        elif turn: f = usfin(t)
+        keep = {k: p0[k] for k in list(PK.values()) + ['fin'] if k in p0 and (jp or k == 'fin')}
+        out[c] = {**o, **keep, **p}
+        if f: out[c]['fin'] = f
+        if j % 20 == 0: print(j, '/', len(cs), len(out), round(time.time() - t0), flush=True)
+        time.sleep(.3)
+        if time.time() - t0 > 3000: print('time over'); break
+    dump({'at': now(), 's': out}, f'{D}/w{i}.json'); print('done', len(out), 'bad', len(bad), bad[:30])
+
+
+def merge():
+    import glob
+    L = load(D + '/list.json')['s']; o = load(D + '/info.json')['s'] if os.path.exists(D + '/info.json') else {}; n = 0
+    for f in glob.glob(D + '/w*.json'):
+        if re.search(r'/w\d+\.json$', f): s = load(f)['s']; o.update(s); n += len(s)
+    dump({'at': now(), 'n': n, 's': {c: v for c, v in o.items() if c in L}}, D + '/info.json'); print('merge', n, '/', len(L))
 
 
 if __name__ == '__main__':
@@ -231,3 +262,5 @@ if __name__ == '__main__':
     elif a == 'shard': shard(int(sys.argv[2]), int(sys.argv[3]))
     elif a == 'wiki': wiki()
     elif a == 'chart': chart()
+    elif a == 'weekly': weekly(int(sys.argv[2]), int(sys.argv[3]))
+    elif a == 'merge': merge()

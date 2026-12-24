@@ -1,0 +1,67 @@
+name: companies-weekly
+# 指数の構成銘柄の株価・指標・業績を週1回とり直し、アプリに入れる形（db/）を comp ブランチに置く
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 23 * * 5'
+permissions:
+  contents: write
+concurrency:
+  group: comp-week
+  cancel-in-progress: false
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q yfinance requests beautifulsoup4 lxml
+      - run: |
+          git fetch -q --depth 1 origin comp && mkdir -p data/comp && rm -f data/comp/*
+          for f in list info wiki chart; do git show FETCH_HEAD:$f.json > data/comp/$f.json; done
+          python fetch_comp.py list
+          python fetch_comp.py wiki
+          python fetch_comp.py chart
+      - uses: actions/upload-artifact@v4
+        with: {name: state, path: data/comp}
+  get:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix: {i: [0, 1, 2, 3, 4, 5]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q yfinance requests beautifulsoup4 lxml
+      - run: rm -rf data/comp && mkdir -p data/comp
+      - uses: actions/download-artifact@v4
+        with: {name: state, path: data/comp}
+      - run: python fetch_comp.py weekly ${{ matrix.i }} 6
+      - uses: actions/upload-artifact@v4
+        with: {name: 'part-${{ matrix.i }}', path: 'data/comp/w${{ matrix.i }}.json'}
+  save:
+    needs: get
+    if: ${{ !cancelled() && needs.prep.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: rm -rf data/comp && mkdir -p data/comp
+      - uses: actions/download-artifact@v4
+        with: {name: state, path: data/comp}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'part-*', path: data/comp, merge-multiple: true}
+      - run: python -m pip install -q requests && python fetch_comp.py merge && python build_comp.py /tmp/pub/db
+      - name: publish to comp branch (history not kept)
+        run: |
+          cd data/comp && cp list.json info.json wiki.json chart.json /tmp/pub/ && cd /tmp/pub
+          git init -q -b comp
+          git config user.name stock-bot
+          git config user.email stock-bot@users.noreply.github.com
+          git add . && git commit -q -m "comp $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" comp
