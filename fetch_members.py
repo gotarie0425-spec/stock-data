@@ -1,6 +1,6 @@
 # 指数の構成銘柄と直近の値動きを docs/members.json に出す
 # TOPIX(JPX公式CSV)、グロース250(グロース市場の時価総額上位250社で近似)、ダウ30、S&P500、ナスダック100
-import io, json, re, sys, time, datetime, urllib.request
+import io, json, os, re, sys, time, datetime, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 import pandas as pd
 import yfinance as yf
@@ -171,6 +171,24 @@ if len(ndr) < 90:
         ndr = [{'c': tk(r[k1]), 'n': str(r[k2]), 's': str(r[k3]) if k3 else ''} for _, r in nd.iterrows()]
     except Exception as e:
         log('ndx wiki failed', e)
+if len(ndr) < 90:
+    try:
+        t = get('https://www.slickcharts.com/nasdaq100').decode('utf-8', 'ignore')
+        ndr = []
+        for sy, nm in re.findall(r'<a href="/symbol/([A-Z.\-]+)">([^<]+)</a>', t):
+            if nm.strip() != sy and tk(sy) not in [x['c'] for x in ndr]:
+                ndr.append({'c': tk(sy), 'n': nm.strip(), 's': ''})
+        log('ndx via slickcharts', len(ndr))
+    except Exception as e:
+        log('ndx slickcharts failed', e)
+if len(ndr) < 90:   # どこからも取れない日は、前回の一覧（無ければ構成銘柄リスト）を使う
+    try:
+        ndr = [{'c': x['c'], 'n': x['n'], 's': x.get('s', '')} for x in json.load(open('docs/members.json', encoding='utf-8'))['idx']['NDX']['rows']]
+    except Exception as e:
+        log('ndx previous failed', e)
+    if len(ndr) < 90 and os.path.exists('data/comp/list.json'):
+        ndr = [{'c': c, 'n': v['n'], 's': v['s']} for c, v in json.load(open('data/comp/list.json', encoding='utf-8'))['s'].items() if 'NDX' in v['i']]
+    log('ndx fallback', len(ndr))
 DOW_FALLBACK = [('AAPL','Apple'),('AMGN','Amgen'),('AMZN','Amazon'),('AXP','American Express'),('BA','Boeing'),('CAT','Caterpillar'),
     ('CRM','Salesforce'),('CSCO','Cisco'),('CVX','Chevron'),('DIS','Walt Disney'),('GS','Goldman Sachs'),('HD','Home Depot'),
     ('HON','Honeywell'),('IBM','IBM'),('JNJ','Johnson & Johnson'),('JPM','JPMorgan Chase'),('KO','Coca-Cola'),('MCD',"McDonald's"),
