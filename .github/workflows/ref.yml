@@ -22,5 +22,10 @@ jobs:
       - run: |
           git config user.name github-actions
           git config user.email actions@github.com
-          git add data/comp/refb${{ matrix.i }}.enc && git commit -qm "参考データ（暗号化）" || exit 0
-          for i in 1 2 3 4 5 6 7 8; do git pull -q --rebase && git push -q && exit 0; sleep $((RANDOM % 9 + 2)); done; exit 1
+          cp data/comp/refb${{ matrix.i }}.enc /tmp/x.enc
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            git fetch -q origin comp-work && git reset -q --hard FETCH_HEAD && git clean -fdq && cp /tmp/x.enc data/comp/refb${{ matrix.i }}.enc && git add data/comp/refb${{ matrix.i }}.enc
+            git commit -qm "参考データ（暗号化）" || exit 0
+            git push -q origin HEAD:comp-work && exit 0
+            sleep $((RANDOM % 12 + 3))
+          done; exit 1
