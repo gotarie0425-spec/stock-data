@@ -150,6 +150,28 @@ REIT - Specialty=REIT（特殊施設）
 REIT - Diversified=REIT（総合）
 REIT - Mortgage=REIT（住宅ローン）'''.split('\n'))
 DROP={'5857','CNP'}
+TH=J('comp_theme.json');TB={}
+for _i,_t in enumerate(TH['order']):
+    for _c in TH['t'][_t]:TB[_c]=TB.get(_c,0)|1<<_i
+# アプリの「業界」の名前にそろえる（日本は日経の業種名）
+GN={'情報・通信業':'情報通信','サービス業':'サービス','卸売業':'商社','建設業':'建設','食料品':'食品','銀行業':'銀行','不動産業':'不動産','輸送用機器':'自動車','その他製品':'その他製造','金属製品':'非鉄・金属','非鉄金属':'非鉄・金属','その他金融業':'その他金融','ガラス・土石製品':'窯業','証券、商品先物取引業':'証券','繊維製品':'繊維','保険業':'保険','ゴム製品':'ゴム','倉庫・運輸関連業':'倉庫','水産・農林業':'水産','石油・石炭製品':'石油','海運業':'海運','空運業':'空運'}
+GX={'7014':'造船','7003':'造船','7012':'造船','7309':'その他製造','402A':'機械','7409':'機械','7102':'機械'}
+RAIL=set('9020 9021 9022 9023 9001 9003 9005 9006 9007 9008 9009 9010 9024 9031 9041 9042 9044 9045 9046 9048 9052 9081 9142'.split())
+IL={}
+def ix(l,v):   # 業種名は番号で持つ（1つのドキュメントを256KB未満におさめるため）
+    a=IL.setdefault(l,[])
+    if v not in a:a.append(v)
+    return a.index(v)
+def genre(k,c,sec,ind):
+    if k=='US':
+        if ind.startswith('半導体'):return '半導体'
+        if ind in('業務ソフト・アプリ','基盤ソフト・セキュリティ','ITサービス'):return 'ソフトウェア'
+        return 'IT機器・電子部品' if sec=='情報技術' else sec
+    if c in GX:return GX[c]
+    if c in RAIL:return '鉄道・バス'
+    if sec=='陸運業':return '陸運'
+    if sec=='電気・ガス業':return 'ガス' if c in('9531','9532','9533','9534','9535','9536','9543','8174') else '電力'
+    return GN.get(sec,sec)
 un=set();FC={'EUR':'億ユーロ','CNY':'億元'}
 KANA={'PTC':'','V':'ビザ','AME':'アメテック','CRH':'','MSCI':'','WDAY':'ワークデイ','SLB':'シュルンベルジェ','AAPL':'アップル','AMZN':'アマゾン','NVDA':'エヌビディア','NDAQ':'ナスダック','HPQ':'ヒューレット・パッカード','META':'メタ','TMUS':'ティーモバイル','UBER':'ウーバー'}
 NAME={'DIS':'ウォルト・ディズニー','EBAY':'eBay','AFL':'アフラック','ALL':'オールステート','NSC':'ノーフォーク・サザン','DOW':'ダウ','LIN':'リンデ','PTC':'PTC','HSY':'ハーシー','XYZ':'Block','KO':'コカ・コーラ','HCA':'HCAヘルスケア'}
@@ -228,11 +250,13 @@ for c,l in L.items():
     if k=='US' and not o.get('addr'):
         a=', '.join(x for x in (s.get('city'),s.get('st'),s.get('cty')) if x)
         if a:o['addr']=a
+    if len(row)<15:row.append(0)
+    row+=[ix(k+'i',o.get('ind','')),ix(k+'g',genre(k,c,sec,o.get('ind',''))),TB.get(c,0) if k=='JP' else 0]
     D[hs(c)][c]=o
 print('miss',len(miss),miss[:40],'unmapped ind',un);print({k:sorted(v.items())[-4:] for k,v in last.items()})
 fm=lambda z:(lambda d:f'{d.month}月{d.day}日')(datetime.date.fromisoformat(max(z,key=z.get)))
 out=sys.argv[1]+'/';os.makedirs(out,exist_ok=True);j=lambda n,o:(open(out+n+'.json','w',encoding='utf-8').write(json.dumps(o,ensure_ascii=False,separators=(',',':'))),print(n,len(json.dumps(o,ensure_ascii=False,separators=(',',':')).encode()),end=' '))
-j('u_jp',{'at':f'{TODAY.year}年{TODAY.month}月{TODAY.day}日','px':fm(last['JP']),'s':jp});j('u_us',{'at':f'{TODAY.year}年{TODAY.month}月{TODAY.day}日','px':fm(last['US']),'s':us})
+j('u_jp',{'at':f'{TODAY.year}年{TODAY.month}月{TODAY.day}日','px':fm(last['JP']),'il':IL['JPi'],'gl':IL['JPg'],'s':jp});j('u_us',{'at':f'{TODAY.year}年{TODAY.month}月{TODAY.day}日','px':fm(last['US']),'il':IL['USi'],'gl':IL['USg'],'s':us})
 for n in range(40):j(f'ud{n}',{'s':D[n]})
 print()
 ok=sum(1 for v in list(jp.values())+list(us.values()) if v[4] is not None and v[8] is not None)
