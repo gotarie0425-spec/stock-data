@@ -32,10 +32,10 @@ jobs:
       - run: pip install -q yfinance requests beautifulsoup4 lxml
       - uses: actions/download-artifact@v4
         with: {name: list, path: data/comp}
-      - run: OUT=r python fetch_comp.py ${{ matrix.job }}
+      - run: OUT=q python fetch_comp.py ${{ matrix.job }}
       - run: echo "N=$(echo '${{ matrix.job }}' | tr ' ' '-')" >> $GITHUB_ENV
       - uses: actions/upload-artifact@v4
-        with: {name: 'part-${{ env.N }}', path: data/comp/r*.json}
+        with: {name: 'part-${{ env.N }}', path: data/comp/q*.json}
   save:
     needs: get
     if: always()

@@ -137,8 +137,8 @@ def shard(i, n):
     import glob
     L = load(D + '/list.json')['s']; have = {}
     if not os.environ.get('FULL'):   # 前回取れた分は飛ばす
-        for f in glob.glob(D + '/s*.json') + glob.glob(D + '/r*.json'): have.update(load(f)['s'])
-    ok = lambda c: c in have and (L[c]['m'] == 'US' or 'addr' in have[c])
+        for f in glob.glob(D + '/s*.json') + glob.glob(D + '/r*.json') + glob.glob(D + '/q*.json'): have.update(load(f)['s'])
+    ok = lambda c: c in have and (L[c]['m'] == 'US' or ('addr' in have[c] and 'fin' in have[c]))
     cs = [c for c in sorted(L) if not ok(c)][i::n]; out = {}; print('todo', len(cs)); bad = []; t0 = time.time()
     for j, c in enumerate(cs):
         jp = L[c]['m'] == 'JP'; t, o = info(c + '.T' if jp else c); o = o or {}
