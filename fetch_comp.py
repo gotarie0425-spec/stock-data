@@ -35,6 +35,7 @@ def mk_list():
     for c in open('codes.txt'):
         c = c.strip()
         if c in L: L[c]['i']['N225'] = 0
+    L.setdefault('TSM', {'n': 'Taiwan Semiconductor Manufacturing', 's': 'Information Technology', 'm': 'US', 'i': {}})   # 登録銘柄だが、どの指数にも入らない
     for c in ('4722', '3676'): L.pop(c, None)   # 上場廃止（JPXの一覧から消えるまでの間、外しておく）
     dump({'at': now(), 's': L}, D + '/list.json'); print('list', len(L))
 

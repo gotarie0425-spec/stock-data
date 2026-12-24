@@ -2,7 +2,7 @@
 import json,glob,re,datetime,os,sys
 R='data/comp/';J=lambda f:json.load(open(f,encoding='utf-8'))
 L=J(R+'list.json')['s'];W=J(R+'wiki.json')['s'];C=J(R+'chart.json')['s'];S=J(R+'info.json')['s'];N=J(R+'info.json').get('n')
-DD=J('comp_desc.json');DX=DD['x'];DN=DD['n']
+DD=J('comp_desc.json');DX=DD['x'];DN=DD['n'];PR=J('comp_prod.json');YU=J('data/yutai.json')['s'] if os.path.exists('data/yutai.json') else {};RD={}
 NOW=datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(hours=9);TODAY=NOW.date()
 GICS={'Industrials':'資本財・産業','Information Technology':'情報技術','Financials':'金融','Health Care':'ヘルスケア','Consumer Discretionary':'一般消費財・サービス','Consumer Staples':'生活必需品','Utilities':'公益（電気・ガス・水道）','Real Estate':'不動産','Materials':'素材','Communication Services':'通信・メディア','Energy':'エネルギー'}
 Y2G={'Technology':'情報技術','Financial Services':'金融','Healthcare':'ヘルスケア','Consumer Cyclical':'一般消費財・サービス','Consumer Defensive':'生活必需品','Basic Materials':'素材','Industrials':'資本財・産業','Communication Services':'通信・メディア','Energy':'エネルギー','Utilities':'公益（電気・ガス・水道）','Real Estate':'不動産'}
@@ -252,12 +252,20 @@ for c,l in L.items():
         if a:o['addr']=a
     if len(row)<15:row.append(0)
     row+=[ix(k+'i',o.get('ind','')),ix(k+'g',genre(k,c,sec,o.get('ind',''))),TB.get(c,0) if k=='JP' else 0]
+    if k=='JP' and c in YU:o['yu']=YU[c]
+    if c in PR:   # 登録銘柄：ページを開いてすぐ出せるよう、説明・製品・優待・高値安値を1つにまとめる
+        RD[c]={'p':PR[c]}
+        if o.get('x') and k=='JP':RD[c]['d']=o['x']
+        for q in ('hi','lo','yu'):
+            if q in o:RD[c][q]=o[q]
     D[hs(c)][c]=o
 print('miss',len(miss),miss[:40],'unmapped ind',un);print({k:sorted(v.items())[-4:] for k,v in last.items()})
 fm=lambda z:(lambda d:f'{d.month}月{d.day}日')(datetime.date.fromisoformat(max(z,key=z.get)))
 out=sys.argv[1]+'/';os.makedirs(out,exist_ok=True);j=lambda n,o:(open(out+n+'.json','w',encoding='utf-8').write(json.dumps(o,ensure_ascii=False,separators=(',',':'))),print(n,len(json.dumps(o,ensure_ascii=False,separators=(',',':')).encode()),end=' '))
 j('u_jp',{'at':f'{TODAY.year}年{TODAY.month}月{TODAY.day}日','px':fm(last['JP']),'il':IL['JPi'],'gl':IL['JPg'],'s':jp});j('u_us',{'at':f'{TODAY.year}年{TODAY.month}月{TODAY.day}日','px':fm(last['US']),'il':IL['USi'],'gl':IL['USg'],'s':us})
 for n in range(40):j(f'ud{n}',{'s':D[n]})
+for c in PR:RD.setdefault(c,{'p':PR[c]})
+j('rd',{'at':f'{TODAY.year}年{TODAY.month}月{TODAY.day}日','s':RD})
 print()
 ok=sum(1 for v in list(jp.values())+list(us.values()) if v[4] is not None and v[8] is not None)
 print('ok',ok,'/',len(L),'fix',fix,'dyx',len(dyx),'no x',sum(1 for d in D for o in d.values() if 'x' not in o),'unmapped',un)
