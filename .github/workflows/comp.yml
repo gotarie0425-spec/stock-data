@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: ['shard 0 10', 'shard 1 10', 'shard 2 10', 'shard 3 10', 'shard 4 10', 'shard 5 10', 'shard 6 10', 'shard 7 10', 'shard 8 10', 'shard 9 10', 'wiki', 'chart']
+        job: ['shard 0 6', 'shard 1 6', 'shard 2 6', 'shard 3 6', 'shard 4 6', 'shard 5 6']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,11 +32,10 @@ jobs:
       - run: pip install -q yfinance requests beautifulsoup4 lxml
       - uses: actions/download-artifact@v4
         with: {name: list, path: data/comp}
-      - run: python fetch_comp.py ${{ matrix.job }}
-      - run: rm data/comp/list.json
+      - run: OUT=r python fetch_comp.py ${{ matrix.job }}
       - run: echo "N=$(echo '${{ matrix.job }}' | tr ' ' '-')" >> $GITHUB_ENV
       - uses: actions/upload-artifact@v4
-        with: {name: 'part-${{ env.N }}', path: data/comp/*.json}
+        with: {name: 'part-${{ env.N }}', path: data/comp/r*.json}
   save:
     needs: get
     if: always()

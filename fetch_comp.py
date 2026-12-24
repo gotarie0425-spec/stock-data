@@ -83,7 +83,7 @@ def usfin(t):
 
 
 def page(u):
-    for i in range(4):
+    for i in range(2):   # 続けて失敗したら次へ（後で「続きだけ」を取り直す）
         try:
             r = requests.get(u, headers=H, timeout=20)
             if r.status_code == 200: return r.text
@@ -91,7 +91,7 @@ def page(u):
             print('status', u, r.status_code, flush=True)
         except Exception as e:
             print('exc', u, repr(e)[:100], flush=True)
-        time.sleep(15 * (i + 1))
+        time.sleep(12 * (i + 1))
 
 
 def num(s):
@@ -134,11 +134,16 @@ def jpprof(c):
 
 
 def shard(i, n):
-    L = load(D + '/list.json')['s']; cs = sorted(L)[i::n]; out = {}; bad = []; t0 = time.time()
+    import glob
+    L = load(D + '/list.json')['s']; have = {}
+    if not os.environ.get('FULL'):   # 前回取れた分は飛ばす
+        for f in glob.glob(D + '/s*.json') + glob.glob(D + '/r*.json'): have.update(load(f)['s'])
+    ok = lambda c: c in have and (L[c]['m'] == 'US' or 'addr' in have[c])
+    cs = [c for c in sorted(L) if not ok(c)][i::n]; out = {}; print('todo', len(cs)); bad = []; t0 = time.time()
     for j, c in enumerate(cs):
         jp = L[c]['m'] == 'JP'; t, o = info(c + '.T' if jp else c); o = o or {}
         if jp:
-            f = jpfin(c); time.sleep(1); p = jpprof(c); time.sleep(1)
+            f = jpfin(c); time.sleep(1.5); p = jpprof(c); time.sleep(1.5)
             if p.get('ceo'): o['ceo'] = p['ceo']
             o.update(p)
         else: f = usfin(t) if t else None
@@ -147,7 +152,7 @@ def shard(i, n):
         else: bad.append(c)
         if j % 20 == 0: print(j, '/', len(cs), len(out), round(time.time() - t0), flush=True)
         if time.time() - t0 > 3000: print('time over'); bad += cs[j + 1:]; break
-    dump({'at': now(), 's': out, 'bad': bad}, f'{D}/s{i}.json'); print('done', len(out), 'bad', bad)
+    dump({'at': now(), 's': out, 'bad': bad}, f"{D}/{os.environ.get('OUT', 's')}{i}.json"); print('done', len(out), 'bad', bad)
 
 
 def wiki():
