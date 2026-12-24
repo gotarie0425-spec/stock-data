@@ -29,6 +29,10 @@ for i in range(0, len(codes), 250):
     for c in ch:
         try:
             t = d[c + '.T'].dropna(subset=['Close'])
+            # 上場廃止・株式併合のあとに、けた違いの値が混ざることがある。前日の20倍を超えた所から後ろは捨てる
+            x = [float(v) for v in t['Close']]
+            k = next((i for i in range(1, len(x)) if x[i] / x[i - 1] > 20), None)
+            if k: t = t.iloc[:k]; print('異常値を除外', c, x[k])
             if len(t) < 5:
                 continue
             t = t.tail(20)

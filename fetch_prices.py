@@ -16,6 +16,10 @@ except Exception:
 for t in tickers:
     try:
         s = df[t].dropna(subset=['Close'])
+        # 上場廃止・株式併合のあとに、けた違いの値が混ざることがある。前日の20倍を超えた所から後ろは捨てる
+        x = [float(v) for v in s['Close']]
+        k = next((i for i in range(1, len(x)) if x[i] / x[i - 1] > 20), None)
+        if k: s = s.iloc[:k]; print('異常値を除外', t, x[k])
         if s.empty:
             raise ValueError('no data')
         key = t[:-2] if t.endswith('.T') else t
