@@ -20,7 +20,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.11'}
       - run: pip install -q yfinance requests beautifulsoup4 lxml pandas
-      - run: git fetch -q --depth 1 origin comp && git show FETCH_HEAD:list.json > list.json && python fetch_yutai.py ${{ matrix.i }} 6
+      - env: {MISS: "${{ github.event_name == 'push' && '1' || '' }}"}
+        run: git fetch -q --depth 1 origin comp && git show FETCH_HEAD:list.json > list.json && python fetch_yutai.py ${{ matrix.i }} 6
       - uses: actions/upload-artifact@v4
         with: {name: 'y-${{ matrix.i }}', path: part}
   save:

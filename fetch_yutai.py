@@ -25,6 +25,8 @@ if sys.argv[1] == 'merge':
 else:
     i, n = int(sys.argv[1]), int(sys.argv[2]); L = [c for c, v in json.load(open('list.json'))['s'].items() if v['m'] == 'JP']
     L = sorted(set(L) | {x.strip() for x in open('codes.txt') if x.strip()})[i::n]
+    P = json.load(open('data/yutai.json'))['s'] if os.path.exists('data/yutai.json') else {}   # 前回取れなかった会社から先に
+    L = [c for c in L if c not in P] + ([] if os.environ.get('MISS') == '1' else [c for c in L if c in P])
     if os.environ.get('LIM'): L = ['8267', '6501', '7203', '8035', '4661', '9984', '2413', '285A'][i::n]
     o = {}; os.makedirs('part', exist_ok=True); t0 = time.time()
     for j, c in enumerate(L):
