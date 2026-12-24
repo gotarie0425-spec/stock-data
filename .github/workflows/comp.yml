@@ -1,0 +1,21 @@
+name: companies
+on:
+  push:
+    branches: [comp-work]
+    paths: ['probe.py']
+permissions:
+  contents: write
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q yfinance requests beautifulsoup4 lxml
+      - run: python probe.py
+      - run: |
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add probe.json && git commit -qm "probe" && git push -q
