@@ -1,0 +1,40 @@
+name: yutai
+# 株主優待の有無と権利日（月1回）
+on:
+  workflow_dispatch:
+  push:
+    paths: ['fetch_yutai.py', '.github/workflows/yutai.yml']
+  schedule:
+    - cron: '23 19 3 * *'
+permissions:
+  contents: write
+jobs:
+  get:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix: {i: [0, 1, 2, 3, 4, 5]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q yfinance requests beautifulsoup4 lxml pandas
+      - run: git fetch -q --depth 1 origin comp && git show FETCH_HEAD:list.json > list.json && python fetch_yutai.py ${{ matrix.i }} 6
+      - uses: actions/upload-artifact@v4
+        with: {name: 'y-${{ matrix.i }}', path: part}
+  save:
+    needs: get
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q yfinance requests beautifulsoup4 lxml pandas
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'y-*', path: part, merge-multiple: true}
+      - run: python fetch_yutai.py merge
+      - run: |
+          git config user.name stock-bot
+          git config user.email stock-bot@users.noreply.github.com
+          git add data/yutai.json && git commit -qm "株主優待の更新" || exit 0
+          for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && exit 0; sleep $((RANDOM % 9 + 2)); done; exit 1
