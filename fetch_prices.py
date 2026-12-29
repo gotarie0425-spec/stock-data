@@ -48,6 +48,22 @@ try:
     nk = {'asOf': '%d年%d月%d日' % (ix[-1].year, ix[-1].month, ix[-1].day),
           'c': [round(float(v), 2) for v in n['Close']],
           'd': ['%d/%d' % (i.month, i.day) for i in ix]}
+    # 株式分割・併合（1か月分）。r=1株が何株になるか。アプリが持ち株と過去の株価を直すのに使う
+    try:
+        sp = []; us = open('us.txt').read().split()
+        U = yf.download(us, period='1mo', interval='1d', auto_adjust=False, actions=True, group_by='ticker', progress=False)
+        J = yf.download([c + '.T' for c in codes], period='1mo', interval='1d', auto_adjust=False, actions=True, group_by='ticker', progress=False)
+        for df2, L in ((J, [c + '.T' for c in codes]), (U, us)):
+            for t in L:
+                try: q = df2[t]['Stock Splits'].dropna()
+                except Exception: continue
+                for i, r in q.items():
+                    r = float(r)
+                    if r > 0 and abs(r - 1) > .001:
+                        sp.append({'code': t[:-2] if t.endswith('.T') else t, 'd': i.strftime('%Y-%m-%d'), 'r': round(r) if abs(r - round(r)) < .001 else round(r, 6)})
+        nk['sp'] = sp; print('splits', sp)
+    except Exception as e:
+        print('splits skipped', e)
     if len(nk['c']) >= 100:
         json.dump(nk, open('data/nk225.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
         print('nk225', len(nk['c']), nk['asOf'])
